@@ -44,7 +44,7 @@
     .status-badge { padding: 4px 10px; border-radius: 8px; font-weight: bold; font-size: 12px; text-align: center; display: inline-block;}
     .st-new { background: #fef3c7; color: #92400e; } .st-inwork { background: #dbeafe; color: #1e40af; }
     .st-post { background: #ffedd5; color: #9a3412; } .st-ready { background: #dcfce7; color: #166534; }
-    .st-stop { background: #fee2e2; color: #991b1b; }
+    .st-issued { background: #f3f4f6; color: #374151; border: 1px solid #d1d5db;} .st-stop { background: #fee2e2; color: #991b1b; }
     .stock-box { margin-top: 10px; padding: 10px 12px; background: rgba(255, 255, 255, 0.8); border-radius: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
     .stock-main { font-size: 16px; font-weight: 700; } .stock-sub { font-size: 12px; color: var(--muted); }
     .card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
@@ -61,12 +61,11 @@
     .empty { text-align: center; padding: 36px 16px; color: var(--muted); }
     .staff-list-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #f9fafb; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; font-size: 14px; }
     .staff-role-tag { font-size: 11px; padding: 2px 6px; border-radius: 4px; background: #e5e7eb; color: #374151; margin-left: 8px; }
-    
-    /* Новые стили для фильтров заказов */
     .filter-panel { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px; }
     .filter-row { display: flex; gap: 8px; }
     .filter-row select, .filter-row input { padding: 10px; font-size: 14px; }
     .due-date { font-size: 12px; color: var(--danger); font-weight: bold; margin-top: 4px; }
+    .order-details { font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
   </style>
 </head>
 <body>
@@ -93,7 +92,6 @@
     </section>
 
     <section id="tab-orders" class="hidden">
-      <!-- ПАНЕЛЬ ПОИСКА И ФИЛЬТРОВ -->
       <div class="filter-panel">
         <input type="search" id="ordSearch" placeholder="Поиск: номер, клиент, изделие..." oninput="renderOrders()" />
         <div class="filter-row">
@@ -103,6 +101,7 @@
             <option value="in_work">В печати</option>
             <option value="post">Постобработка</option>
             <option value="ready">Готов</option>
+            <option value="issued">Отдан клиенту</option>
             <option value="stop">СТОП</option>
           </select>
           <select id="ordFilterDate" onchange="renderOrders()">
@@ -112,7 +111,7 @@
             <option value="overdue">Просроченные</option>
           </select>
         </div>
-        <button class="btn btn-primary" style="width:100%" onclick="openOrderModal()">+ Новый заказ</button>
+        <button class="btn btn-primary" id="btnAddOrder" style="width:100%" onclick="openOrderModal()">+ Новый заказ</button>
       </div>
       <div id="ordersList"></div>
     </section>
@@ -177,7 +176,23 @@
         <div class="form-group"><label>Номер</label><input type="text" id="ordNumber" /></div>
         <div class="form-group"><label>Заказчик</label><input type="text" id="ordClient" /></div>
       </div>
-      <div class="form-group"><label>Изделие</label><input type="text" id="ordItem" /></div>
+      <div class="form-group"><label>Изделие</label><input type="text" id="ordItem" placeholder="Визитки, буклеты" /></div>
+      
+      <div class="row-2">
+        <div class="form-group">
+          <label>Формат</label>
+          <input type="text" id="ordFormat" placeholder="A4, 90x50" />
+        </div>
+        <div class="form-group">
+          <label>Цветность</label>
+          <select id="ordColor">
+            <option value="4+4">4+4</option>
+            <option value="4+0">4+0</option>
+            <option value="0+0">0+0</option>
+          </select>
+        </div>
+      </div>
+
       <div class="form-group"><label>Материал</label><select id="ordMaterial" onchange="calcOrderSum()"></select></div>
       <div class="row-2">
         <div class="form-group"><label>Тираж</label><input type="number" id="ordQty" value="100" oninput="calcOrderSum()" /></div>
@@ -196,7 +211,8 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'print_warehouse_team_v4';
+    // ОБНОВИЛ ВЕРСИЮ КЛЮЧА, ЧТОБЫ СБРОСИТЬ СТАРЫЙ КЕШ
+    const STORAGE_KEY = 'print_warehouse_team_v6'; 
     const DEFAULT_STAFF = [{ name: 'Директор', role: 'Руководство' }];
     let state = loadState();
     let nextOrderNum = 2200; 
@@ -235,15 +251,39 @@
       document.getElementById('staffSettingsList').innerHTML = state.staffList.map((s, i) => `
         <div class="staff-list-item"><div><strong>${escapeHtml(s.name)}</strong><span class="staff-role-tag">${escapeHtml(s.role)}</span></div>
         <button class="btn btn-sm btn-danger" onclick="removeStaff(${i})">Удалить</button></div>`).join('');
+        
+      updatePermissions();
+    }
+
+    function updatePermissions() {
+      const currentEmp = state.staffList.find(s => s.name === state.activeStaff);
+      const isProduction = currentEmp && currentEmp.role === 'Производство';
+      const btnAddOrder = document.getElementById('btnAddOrder');
+      if (btnAddOrder) btnAddOrder.style.display = isProduction ? 'none' : 'block';
     }
 
     function onStaffChange() { state.activeStaff = document.getElementById('activeStaffSelect').value; saveLocalState(); }
-    function addStaff() {
+    
+    async function addStaff() {
       if (state.staffList.length >= 10) return alert('Максимум 10.');
       const name = document.getElementById('newStaffName').value.trim(), role = document.getElementById('newStaffRole').value;
-      if (!name) return alert('Имя?'); state.staffList.push({ name, role }); document.getElementById('newStaffName').value = ''; saveLocalState();
+      if (!name) return alert('Введите имя'); 
+      state.staffList.push({ name, role }); 
+      document.getElementById('newStaffName').value = ''; 
+      saveLocalState();
+      await postToSheet({ type: 'syncStaff', staffList: state.staffList });
+      alert('Сотрудник добавлен! Сейчас попробуем синхронизировать...');
+      setTimeout(syncFromSheet, 1000); 
     }
-    function removeStaff(index) { if (confirm('Удалить?')) { state.staffList.splice(index, 1); saveLocalState(); } }
+    
+    async function removeStaff(index) { 
+      if (confirm('Удалить?')) { 
+        state.staffList.splice(index, 1); 
+        saveLocalState(); 
+        await postToSheet({ type: 'syncStaff', staffList: state.staffList });
+        setTimeout(syncFromSheet, 1000);
+      } 
+    }
 
     function renderAll() {
       renderStaffUI();
@@ -265,7 +305,6 @@
       }).join('');
     }
 
-    // --- ЛОГИКА ФИЛЬТРАЦИИ ЗАКАЗОВ ---
     function renderOrders() {
       const listEl = document.getElementById('ordersList');
       const q = document.getElementById('ordSearch').value.toLowerCase();
@@ -276,22 +315,15 @@
       const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);
 
       let filtered = state.orders.filter(o => {
-        // Поиск
         const matchQ = !q || o.number.toLowerCase().includes(q) || o.client.toLowerCase().includes(q) || o.item.toLowerCase().includes(q);
-        // Статус
         const matchSt = stFilter === 'ALL' || o.status === stFilter;
-        
-        // Дата сдачи
         let matchDate = true;
         if (dateFilter !== 'ALL' && o.dueDate) {
           const due = new Date(o.dueDate); due.setHours(0,0,0,0);
           if (dateFilter === 'today') matchDate = due.getTime() === today.getTime();
           if (dateFilter === 'tomorrow') matchDate = due.getTime() === tomorrow.getTime();
-          if (dateFilter === 'overdue') matchDate = due < today && o.status !== 'ready';
-        } else if (dateFilter !== 'ALL' && !o.dueDate) {
-          matchDate = false;
-        }
-
+          if (dateFilter === 'overdue') matchDate = due < today && o.status !== 'ready' && o.status !== 'issued';
+        } else if (dateFilter !== 'ALL' && !o.dueDate) { matchDate = false; }
         return matchQ && matchSt && matchDate;
       });
 
@@ -302,23 +334,34 @@
         if (order.status === 'in_work') { statusClass = 'st-inwork'; statusText = 'В печати'; }
         if (order.status === 'post') { statusClass = 'st-post'; statusText = 'Постобработка'; }
         if (order.status === 'ready') { statusClass = 'st-ready'; statusText = 'Готов'; }
+        if (order.status === 'issued') { statusClass = 'st-issued'; statusText = 'Отдан'; }
         if (order.status === 'stop') { statusClass = 'st-stop'; statusText = 'СТОП'; }
+        
         const material = state.items.find(i => i.id === order.materialId);
         
-        // Подсветка дедлайна
         let dueDateHtml = '';
         if (order.dueDate) {
           const due = new Date(order.dueDate);
-          const isOverdue = due < today && order.status !== 'ready';
+          const isOverdue = due < today && order.status !== 'ready' && order.status !== 'issued';
           dueDateHtml = `<div class="due-date" style="${isOverdue ? '' : 'color: var(--muted); font-weight: normal;'}">Сдать: ${due.toLocaleDateString('ru-RU')}</div>`;
         }
+
+        let actionBtn = '';
+        if (order.status === 'new') actionBtn = `<button class="btn btn-primary" onclick="changeOrderStatus('${order.id}', 'in_work')">В печать</button>`;
+        if (order.status === 'in_work') actionBtn = `<button class="btn btn-warning" onclick="changeOrderStatus('${order.id}', 'post')">Постобработка</button>`;
+        if (order.status === 'post') actionBtn = `<button class="btn btn-success" onclick="changeOrderStatus('${order.id}', 'ready')">Готово</button>`;
+        if (order.status === 'ready') actionBtn = `<button class="btn btn-success" onclick="changeOrderStatus('${order.id}', 'issued')">ВЫДАН</button>`;
+        if (order.status === 'issued') actionBtn = `<button class="btn btn-outline" onclick="changeOrderStatus('${order.id}', 'ready')">Вернуть</button>`;
 
         return `<div class="card ${order.isPaid ? 'paid' : ''} ${order.status === 'stop' ? 'stopped' : ''}">
           <div class="item-top">
             <div>
               <div class="item-meta">№ ${escapeHtml(order.number)} · ${escapeHtml(order.client)}</div>
               <h3 class="item-title">${escapeHtml(order.item)} (${order.qty} шт)</h3>
-              <div style="font-size:13px; color:var(--muted); margin-top:4px">Материал: ${escapeHtml(material ? material.name : 'Не указан')}</div>
+              <div class="order-details">
+                Формат: <strong>${escapeHtml(order.format || 'не указан')}</strong> · Цветность: <strong>${escapeHtml(order.color || 'не указана')}</strong><br>
+                Материал: ${escapeHtml(material ? material.name : 'Не указан')}
+              </div>
               ${dueDateHtml}
             </div>
             <span class="status-badge ${statusClass}">${statusText}</span>
@@ -329,11 +372,8 @@
           </div>
           ${order.comment ? `<div style="font-size:12px; color:var(--danger); margin-top:8px;">${escapeHtml(order.comment)}</div>` : ''}
           <div class="card-actions" style="grid-template-columns: 1fr 1fr 1fr;">
-            ${order.status === 'new' ? `<button class="btn btn-primary" onclick="changeOrderStatus('${order.id}', 'in_work')">В печать</button>` : ''}
-            ${order.status === 'in_work' ? `<button class="btn btn-warning" onclick="changeOrderStatus('${order.id}', 'post')">Постобработка</button>` : ''}
-            ${order.status === 'post' ? `<button class="btn btn-success" onclick="changeOrderStatus('${order.id}', 'ready')">Готово</button>` : ''}
-            ${order.status === 'ready' ? `<button class="btn btn-outline" disabled>Выдан</button>` : ''}
-            ${order.status !== 'stop' ? `<button class="btn btn-danger" onclick="changeOrderStatus('${order.id}', 'stop')">Стоп</button>` : ''}
+            ${actionBtn}
+            ${order.status !== 'stop' && order.status !== 'issued' ? `<button class="btn btn-danger" onclick="changeOrderStatus('${order.id}', 'stop')">Стоп</button>` : ''}
             ${order.status === 'stop' ? `<button class="btn btn-warning" onclick="changeOrderStatus('${order.id}', 'new')">Возобновить</button>` : ''}
           </div>
         </div>`;
@@ -351,11 +391,19 @@
     }
 
     function openOrderModal() {
+      const currentEmp = state.staffList.find(s => s.name === state.activeStaff);
+      if (currentEmp && currentEmp.role === 'Производство') return alert('Сотрудники производства не могут создавать новые заказы.');
+
       document.getElementById('ordNumber').value = ++nextOrderNum;
-      document.getElementById('ordClient').value = ''; document.getElementById('ordItem').value = '';
-      document.getElementById('ordQty').value = 100; document.getElementById('ordPrice').value = 0; document.getElementById('ordSum').value = 0;
+      document.getElementById('ordClient').value = ''; 
+      document.getElementById('ordItem').value = '';
+      document.getElementById('ordFormat').value = ''; 
+      document.getElementById('ordColor').value = '4+4'; 
+      document.getElementById('ordQty').value = 100; 
+      document.getElementById('ordPrice').value = 0; 
+      document.getElementById('ordSum').value = 0;
       document.getElementById('ordComment').value = '';
-      document.getElementById('ordDueDate').value = new Date().toISOString().split('T')[0]; // Сегодня по умолчанию
+      document.getElementById('ordDueDate').value = new Date().toISOString().split('T')[0];
       document.getElementById('ordMaterial').innerHTML = '<option value="">-- Без материала --</option>' + state.items.map(i => `<option value="${i.id}">${escapeHtml(i.name)} (${i.qty})</option>`).join('');
       document.getElementById('orderModal').classList.add('open');
     }
@@ -365,9 +413,14 @@
     async function saveOrder() {
       const order = {
         id: String(Date.now()), number: document.getElementById('ordNumber').value,
-        client: document.getElementById('ordClient').value.trim(), item: document.getElementById('ordItem').value.trim(),
-        materialId: document.getElementById('ordMaterial').value, qty: Number(document.getElementById('ordQty').value),
-        price: Number(document.getElementById('ordPrice').value), sum: Number(document.getElementById('ordSum').value),
+        client: document.getElementById('ordClient').value.trim(), 
+        item: document.getElementById('ordItem').value.trim(),
+        format: document.getElementById('ordFormat').value.trim(), 
+        color: document.getElementById('ordColor').value,         
+        materialId: document.getElementById('ordMaterial').value, 
+        qty: Number(document.getElementById('ordQty').value),
+        price: Number(document.getElementById('ordPrice').value), 
+        sum: Number(document.getElementById('ordSum').value),
         comment: document.getElementById('ordComment').value.trim(), status: 'new', isPaid: false,
         date: new Date().toISOString(), staff: state.activeStaff, dueDate: document.getElementById('ordDueDate').value
       };
@@ -382,8 +435,13 @@
     }
 
     async function changeOrderStatus(id, newStatus) {
+      alert('Кнопка нажата! Попытка сменить статус на: ' + newStatus);
       const order = state.orders.find(o => o.id === id);
-      if (!order) return;
+      if (!order) {
+        alert('ОШИБКА: Заказ не найден в локальной базе!');
+        return;
+      }
+      
       if (newStatus === 'in_work' && order.status === 'new' && order.materialId) {
         const material = state.items.find(i => i.id === order.materialId);
         if (material) {
@@ -395,8 +453,14 @@
           await postToSheet({ type: 'addLog', log: logEntry });
         }
       }
-      order.status = newStatus; saveLocalState();
+      
+      order.status = newStatus; 
+      saveLocalState();
+      
+      alert('Статус на сайте изменен на: ' + newStatus + '. Теперь отправляем в Google...');
+      
       await postToSheet({ type: 'updateOrderStatus', orderId: order.id, status: order.status, isPaid: order.isPaid });
+      alert('Отправка в Google завершена! Проверьте таблицу.');
     }
 
     function openItemModal(id) {
@@ -420,8 +484,15 @@
     function saveSettings() { state.scriptUrl = document.getElementById('scriptUrlInput').value.trim(); saveLocalState(); alert('Сохранено. Нажмите "Обновить".'); }
 
     async function postToSheet(payload) {
-      if (!state.scriptUrl) return;
-      try { await fetch(state.scriptUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) }); } catch (err) { console.error(err); }
+      if (!state.scriptUrl) {
+        alert('ОШИБКА: Не указан URL Google Скрипта в настройках!');
+        return;
+      }
+      try { 
+        await fetch(state.scriptUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) }); 
+      } catch (err) { 
+        alert('ОШИБКА СЕТИ: ' + err.message); 
+      }
     }
 
     async function syncFromSheet() {
@@ -429,8 +500,21 @@
       const btn = document.getElementById('syncBtn'); btn.disabled = true; btn.textContent = 'Загрузка...';
       try {
         const res = await fetch(`${state.scriptUrl}?action=sync`); const data = await res.json();
-        if (data.ok) { state.items = data.items; state.orders = data.orders.reverse(); state.logs = data.logs.reverse(); saveLocalState(); alert('Данные загружены!'); }
-      } catch (err) { alert('Ошибка загрузки.'); } finally { btn.disabled = false; btn.textContent = 'Обновить'; }
+        if (data.ok) { 
+          state.items = data.items; 
+          state.orders = data.orders.reverse(); 
+          state.logs = data.logs.reverse(); 
+          
+          if (data.staffList && data.staffList.length > 0) {
+            state.staffList = data.staffList;
+            if (!state.staffList.find(s => s.name === state.activeStaff)) {
+              state.activeStaff = state.staffList[0].name;
+            }
+          }
+          saveLocalState(); 
+          alert('Данные загружены из таблицы!'); 
+        }
+      } catch (err) { alert('Ошибка загрузки. Проверьте, что скрипт развернут как "Новая версия".'); } finally { btn.disabled = false; btn.textContent = 'Обновить'; }
     }
 
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
