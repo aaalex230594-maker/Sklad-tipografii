@@ -3,7 +3,6 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#1e3a8a" />
   <title>Типография · CRM</title>
   <style>
     :root {
@@ -14,6 +13,10 @@
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 84px; }
+    
+    /* ЯРКАЯ ПЛАШКА ДЛЯ ПРОВЕРКИ КЕША */
+    .version-banner { background: #dc2626; color: white; text-align: center; padding: 10px; font-weight: bold; font-size: 14px; letter-spacing: 1px; }
+
     header { background: linear-gradient(135deg, var(--primary-dark), var(--primary)); color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12); }
     .header-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     header h1 { margin: 0; font-size: 17px; font-weight: 700; }
@@ -69,6 +72,9 @@
   </style>
 </head>
 <body>
+  <!-- ЕСЛИ ТЫ НЕ ВИДИШЬ ЭТУ КРАСНУЮ ПЛАШКУ - БРАУЗЕР ЗАГРУЗИЛ СТАРЫЙ ФАЙЛ -->
+  <div class="version-banner">ВЕРСИЯ 10.0 (ФОРМАТ, ЦВЕТ, ВЫДАН)</div>
+
   <header>
     <div class="header-top">
       <h1>Типография · CRM</h1>
@@ -153,6 +159,7 @@
     <button class="nav-btn" id="nav-backup" onclick="switchTab('backup')">Настройки</button>
   </nav>
 
+  <!-- МОДАЛКА МАТЕРИАЛА -->
   <div class="modal-backdrop" id="itemModal">
     <div class="modal">
       <h3 id="itemModalTitle" style="margin-top:0">Материал</h3>
@@ -169,6 +176,7 @@
     </div>
   </div>
 
+  <!-- МОДАЛКА ЗАКАЗА -->
   <div class="modal-backdrop" id="orderModal">
     <div class="modal">
       <h3 style="margin-top:0">Новый заказ</h3>
@@ -178,6 +186,7 @@
       </div>
       <div class="form-group"><label>Изделие</label><input type="text" id="ordItem" placeholder="Визитки, буклеты" /></div>
       
+      <!-- ЗДЕСЬ ФОРМАТ И ЦВЕТ -->
       <div class="row-2">
         <div class="form-group">
           <label>Формат</label>
@@ -211,8 +220,7 @@
   </div>
 
   <script>
-    // ОБНОВИЛ ВЕРСИЮ КЛЮЧА, ЧТОБЫ СБРОСИТЬ СТАРЫЙ КЕШ
-    const STORAGE_KEY = 'print_warehouse_team_v6'; 
+    const STORAGE_KEY = 'print_warehouse_team_v10'; 
     const DEFAULT_STAFF = [{ name: 'Директор', role: 'Руководство' }];
     let state = loadState();
     let nextOrderNum = 2200; 
@@ -272,7 +280,7 @@
       document.getElementById('newStaffName').value = ''; 
       saveLocalState();
       await postToSheet({ type: 'syncStaff', staffList: state.staffList });
-      alert('Сотрудник добавлен! Сейчас попробуем синхронизировать...');
+      alert('Сотрудник добавлен! Сейчас синхронизируем...');
       setTimeout(syncFromSheet, 1000); 
     }
     
@@ -435,12 +443,9 @@
     }
 
     async function changeOrderStatus(id, newStatus) {
-      alert('Кнопка нажата! Попытка сменить статус на: ' + newStatus);
+      alert('Кнопка нажата! Меняем на: ' + newStatus);
       const order = state.orders.find(o => o.id === id);
-      if (!order) {
-        alert('ОШИБКА: Заказ не найден в локальной базе!');
-        return;
-      }
+      if (!order) return alert('ОШИБКА: заказ не найден!');
       
       if (newStatus === 'in_work' && order.status === 'new' && order.materialId) {
         const material = state.items.find(i => i.id === order.materialId);
@@ -456,11 +461,9 @@
       
       order.status = newStatus; 
       saveLocalState();
-      
-      alert('Статус на сайте изменен на: ' + newStatus + '. Теперь отправляем в Google...');
-      
+      alert('Статус изменен на сайте! Отправляем в Google...');
       await postToSheet({ type: 'updateOrderStatus', orderId: order.id, status: order.status, isPaid: order.isPaid });
-      alert('Отправка в Google завершена! Проверьте таблицу.');
+      alert('Отправка завершена!');
     }
 
     function openItemModal(id) {
@@ -484,10 +487,7 @@
     function saveSettings() { state.scriptUrl = document.getElementById('scriptUrlInput').value.trim(); saveLocalState(); alert('Сохранено. Нажмите "Обновить".'); }
 
     async function postToSheet(payload) {
-      if (!state.scriptUrl) {
-        alert('ОШИБКА: Не указан URL Google Скрипта в настройках!');
-        return;
-      }
+      if (!state.scriptUrl) return alert('ОШИБКА: Не указан URL в настройках!');
       try { 
         await fetch(state.scriptUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) }); 
       } catch (err) { 
@@ -512,9 +512,9 @@
             }
           }
           saveLocalState(); 
-          alert('Данные загружены из таблицы!'); 
+          alert('Данные загружены из Google!'); 
         }
-      } catch (err) { alert('Ошибка загрузки. Проверьте, что скрипт развернут как "Новая версия".'); } finally { btn.disabled = false; btn.textContent = 'Обновить'; }
+      } catch (err) { alert('Ошибка загрузки. Скрипт развернут как "Новая версия"?'); } finally { btn.disabled = false; btn.textContent = 'Обновить'; }
     }
 
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
