@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Типография · CRM</title>
+  <title>Dynamic Print · CRM</title>
   <style>
     :root {
       --bg: #f3f4f6; --card: #ffffff; --text: #111827; --muted: #6b7280;
@@ -13,6 +13,22 @@
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 84px; }
+    
+    /* АНИМАЦИЯ ЗАГРУЗКИ */
+    #preloader { position: fixed; inset: 0; background: #ffffff; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.6s ease-out, visibility 0.6s ease-out; }
+    #preloader.hidden { opacity: 0; visibility: hidden; }
+    .cmyk-loader { display: flex; gap: 12px; margin-bottom: 24px; }
+    .cmyk-dot { width: 18px; height: 18px; border-radius: 50%; animation: bounce 1.4s infinite ease-in-out both; }
+    .dot-cyan { background-color: #00AEEF; animation-delay: -0.32s; }
+    .dot-magenta { background-color: #EC008C; animation-delay: -0.16s; }
+    .dot-yellow { background-color: #FFF200; animation-delay: 0s; }
+    .dot-black { background-color: #231F20; animation-delay: 0.16s; }
+    @keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+    .preloader-logo { font-size: 28px; font-weight: 800; color: #1e3a8a; letter-spacing: 1px; text-transform: uppercase; animation: pulse-logo 2s infinite ease-in-out; }
+    .preloader-logo span { color: #dc2626; }
+    @keyframes pulse-logo { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+    .preloader-text { margin-top: 10px; font-size: 13px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+
     header { background: linear-gradient(135deg, var(--primary-dark), var(--primary)); color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12); }
     .header-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     header h1 { margin: 0; font-size: 17px; font-weight: 700; }
@@ -41,7 +57,9 @@
     .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #e0e7ff; color: var(--primary-dark); }
     .badge-low { background: #fee2e2; color: var(--danger); }
     .status-badge { padding: 4px 10px; border-radius: 8px; font-weight: bold; font-size: 12px; text-align: center; display: inline-block;}
-    .st-new { background: #fef3c7; color: #92400e; } .st-inwork { background: #dbeafe; color: #1e40af; }
+    .st-new { background: #fef3c7; color: #92400e; } 
+    .st-queue { background: #e0e7ff; color: #4338ca; }
+    .st-inwork { background: #dbeafe; color: #1e40af; }
     .st-post { background: #ffedd5; color: #9a3412; } .st-ready { background: #dcfce7; color: #166534; }
     .st-issued { background: #f3f4f6; color: #374151; border: 1px solid #d1d5db;} .st-stop { background: #fee2e2; color: #991b1b; }
     .stock-box { margin-top: 10px; padding: 10px 12px; background: rgba(255, 255, 255, 0.8); border-radius: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
@@ -66,12 +84,25 @@
     .due-date { font-size: 12px; color: var(--danger); font-weight: bold; margin-top: 4px; }
     .order-details { font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
     .manager-name { font-size: 13px; color: var(--primary-dark); font-weight: 600; margin-top: 6px; display: inline-block; background: #e0e7ff; padding: 4px 8px; border-radius: 6px;}
+    .paper-usage { font-size: 12px; color: #b91c1c; font-weight: 600; margin-top: 4px; }
   </style>
 </head>
 <body>
+
+  <div id="preloader">
+    <div class="cmyk-loader">
+      <div class="cmyk-dot dot-cyan"></div>
+      <div class="cmyk-dot dot-magenta"></div>
+      <div class="cmyk-dot dot-yellow"></div>
+      <div class="cmyk-dot dot-black"></div>
+    </div>
+    <div class="preloader-logo">Dynamic<span>Print</span></div>
+    <div class="preloader-text">Система управления</div>
+  </div>
+
   <header>
     <div class="header-top">
-      <h1>Типография · CRM</h1>
+      <h1>Dynamic Print · CRM</h1>
       <button class="btn btn-outline btn-sm" id="syncBtn" onclick="syncFromSheet()">Обновить</button>
     </div>
     <p id="headerSummary">Подключение...</p>
@@ -98,6 +129,7 @@
           <select id="ordFilterStatus" onchange="renderOrders()">
             <option value="ALL">Все статусы</option>
             <option value="new">Согласование</option>
+            <option value="in_queue">В работу</option>
             <option value="in_work">В печати</option>
             <option value="post">Постобработка</option>
             <option value="ready">Готов</option>
@@ -200,6 +232,13 @@
         <div class="form-group"><label>Сумма</label><input type="number" id="ordSum" readonly style="background: #f3f4f6; font-weight: bold;" /></div>
         <div class="form-group"><label>Дата сдачи</label><input type="date" id="ordDueDate" /></div>
       </div>
+      
+      <!-- НОВОЕ ПОЛЕ: РАСХОД ЛИСТОВ -->
+      <div class="form-group">
+        <label>Расход бумаги (листов на весь тираж)</label>
+        <input type="number" id="ordSpentSheets" value="0" placeholder="Например: 150 (если 0, списываться не будет)" />
+      </div>
+
       <div class="form-group"><label>Комментарий</label><input type="text" id="ordComment" /></div>
       <div class="toolbar" style="margin-bottom:0">
         <button class="btn btn-outline" style="flex:1" onclick="closeModal('orderModal')">Отмена</button>
@@ -209,11 +248,18 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'print_warehouse_team_v13';
+    const STORAGE_KEY = 'print_warehouse_team_v16';
     const DEFAULT_STAFF = [{ name: 'Директор', role: 'Руководство' }];
     let state = loadState();
     let nextOrderNum = 2200; 
-    let isSaving = false; // ЗАЩИТА ОТ ГОНКИ ДАННЫХ
+    let isSaving = false;
+
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        const preloader = document.getElementById('preloader');
+        if (preloader) preloader.classList.add('hidden');
+      }, 1500);
+    });
 
     function loadState() {
       try {
@@ -325,6 +371,7 @@
 
       listEl.innerHTML = filtered.map(order => {
         let statusClass = 'st-new', statusText = 'Согласование';
+        if (order.status === 'in_queue') { statusClass = 'st-queue'; statusText = 'В работу'; }
         if (order.status === 'in_work') { statusClass = 'st-inwork'; statusText = 'В печати'; }
         if (order.status === 'post') { statusClass = 'st-post'; statusText = 'Постобработка'; }
         if (order.status === 'ready') { statusClass = 'st-ready'; statusText = 'Готов'; }
@@ -341,11 +388,17 @@
         }
 
         let actionBtn = '';
-        if (order.status === 'new') actionBtn = `<button class="btn btn-primary" onclick="changeOrderStatus('${order.id}', 'in_work')">В печать</button>`;
+        if (order.status === 'new') actionBtn = `<button class="btn btn-primary" onclick="changeOrderStatus('${order.id}', 'in_queue')">В работу</button>`;
+        if (order.status === 'in_queue') actionBtn = `<button class="btn btn-primary" onclick="changeOrderStatus('${order.id}', 'in_work')">В печать</button>`;
         if (order.status === 'in_work') actionBtn = `<button class="btn btn-warning" onclick="changeOrderStatus('${order.id}', 'post')">Постобработка</button>`;
         if (order.status === 'post') actionBtn = `<button class="btn btn-success" onclick="changeOrderStatus('${order.id}', 'ready')">Готово</button>`;
         if (order.status === 'ready') actionBtn = `<button class="btn btn-success" onclick="changeOrderStatus('${order.id}', 'issued')">ВЫДАН</button>`;
         if (order.status === 'issued') actionBtn = `<button class="btn btn-outline" onclick="changeOrderStatus('${order.id}', 'ready')">Вернуть</button>`;
+
+        // Выводим расход бумаги, если он больше нуля
+        const paperHtml = (order.spentSheets > 0) 
+          ? `<div class="paper-usage">Расход бумаги: ${order.spentSheets} лист.</div>` 
+          : '';
 
         return `<div class="card ${order.isPaid ? 'paid' : ''} ${order.status === 'stop' ? 'stopped' : ''}">
           <div class="item-top">
@@ -356,6 +409,7 @@
                 Формат: <strong>${escapeHtml(order.format || 'не указан')}</strong> · Цветность: <strong>${escapeHtml(order.color || 'не указана')}</strong><br>
                 Материал: ${escapeHtml(material ? material.name : 'Не указан')}
               </div>
+              ${paperHtml}
               ${dueDateHtml}
               <div class="manager-name">Менеджер: ${escapeHtml(order.staff || 'Не указан')}</div>
             </div>
@@ -397,6 +451,7 @@
       document.getElementById('ordQty').value = 100; 
       document.getElementById('ordPrice').value = 0; 
       document.getElementById('ordSum').value = 0;
+      document.getElementById('ordSpentSheets').value = 0; // СБРОС РАСХОДА
       document.getElementById('ordComment').value = '';
       document.getElementById('ordDueDate').value = new Date().toISOString().split('T')[0];
       document.getElementById('ordMaterial').innerHTML = '<option value="">-- Без материала --</option>' + state.items.map(i => `<option value="${i.id}">${escapeHtml(i.name)} (${i.qty})</option>`).join('');
@@ -416,6 +471,7 @@
         qty: Number(document.getElementById('ordQty').value),
         price: Number(document.getElementById('ordPrice').value), 
         sum: Number(document.getElementById('ordSum').value),
+        spentSheets: Number(document.getElementById('ordSpentSheets').value) || 0, // СОХРАНЯЕМ РАСХОД
         comment: document.getElementById('ordComment').value.trim(), status: 'new', isPaid: false,
         date: new Date().toISOString(), staff: state.activeStaff, dueDate: document.getElementById('ordDueDate').value
       };
@@ -438,12 +494,15 @@
       const order = state.orders.find(o => o.id === id);
       if (!order) return;
       
-      if (newStatus === 'in_work' && order.status === 'new' && order.materialId) {
+      // СПИСАНИЕ БУМАГИ: смотрим на поле spentSheets, а не на тираж
+      if (newStatus === 'in_work' && order.status === 'in_queue' && order.materialId) {
         const material = state.items.find(i => i.id === order.materialId);
-        if (material) {
-          if (material.qty < order.qty && !confirm(`На складе ${material.qty}, нужно ${order.qty}. Продолжить?`)) return;
-          material.qty = Math.max(0, material.qty - order.qty);
-          const logEntry = { id: String(Date.now()), date: new Date().toISOString(), staff: state.activeStaff, itemName: material.name, delta: -order.qty, note: `Заказ №${order.number}` };
+        const spend = Number(order.spentSheets) || 0;
+        
+        if (material && spend > 0) {
+          if (material.qty < spend && !confirm(`На складе ${material.qty} лист., а нужно списать ${spend}. Продолжить?`)) return;
+          material.qty = Math.max(0, material.qty - spend);
+          const logEntry = { id: String(Date.now()), date: new Date().toISOString(), staff: state.activeStaff, itemName: material.name, delta: -spend, note: `Заказ №${order.number}` };
           state.logs.unshift(logEntry);
           await postToSheet({ type: 'updateStock', itemId: material.id, newQty: material.qty });
           await postToSheet({ type: 'addLog', log: logEntry });
@@ -481,7 +540,6 @@
 
     function saveSettings() { state.scriptUrl = document.getElementById('scriptUrlInput').value.trim(); saveLocalState(); alert('Сохранено. Нажмите "Обновить".'); }
 
-    // ЗАЩИТА ОТ ГОНКИ ДАННЫХ
     async function postToSheet(payload) {
       if (!state.scriptUrl) return alert('ОШИБКА: Не указан URL в настройках!');
       isSaving = true;
@@ -490,18 +548,14 @@
       } catch (err) { 
         alert('ОШИБКА СЕТИ: ' + err.message); 
       } finally {
-        // Ждем 2.5 секунды, чтобы Google успел записать данные в таблицу
         setTimeout(() => { isSaving = false; }, 2500);
       }
     }
 
     async function syncFromSheet() {
       if (!state.scriptUrl) return alert('Укажите URL скрипта.');
+      if (isSaving) return alert('Подождите пару секунд. Данные еще сохраняются в Google Таблицу.');
       
-      if (isSaving) {
-        return alert('Подождите пару секунд. Данные еще сохраняются в Google Таблицу.');
-      }
-
       const btn = document.getElementById('syncBtn'); btn.disabled = true; btn.textContent = 'Загрузка...';
       try {
         const res = await fetch(`${state.scriptUrl}?action=sync`); const data = await res.json();
@@ -509,7 +563,6 @@
           state.items = data.items; 
           state.orders = data.orders.reverse(); 
           state.logs = data.logs.reverse(); 
-          
           if (data.staffList && data.staffList.length > 0) {
             state.staffList = data.staffList;
             if (!state.staffList.find(s => s.name === state.activeStaff)) {
