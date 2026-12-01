@@ -284,7 +284,7 @@
 
     <section id="tab-backup" class="hidden">
       <div class="card">
-        <h3 style="margin-top:0">Сотрудники (Максимум 10)</h3>
+        <h3 style="margin-top:0">Сотрудники</h3>
         <div class="row-2" style="margin-bottom: 12px;">
           <input type="text" id="newStaffName" placeholder="Имя" />
           <select id="newStaffRole">
@@ -598,7 +598,6 @@
     }
 
     async function addStaff() {
-      if (state.staffList.length >= 10) return alert('Максимум 10.');
       const name = document.getElementById('newStaffName').value.trim();
       const role = document.getElementById('newStaffRole').value;
       const password = document.getElementById('newStaffPassword').value.trim() || '1234';
@@ -968,7 +967,6 @@
       const order = state.orders.find(o => o.id === id);
       if (!order) return;
 
-      // Списание бумаги — только при переходе in_queue → in_work, и только один раз
       if (newStatus === 'in_work' && order.status === 'in_queue' && order.materialId && !order.paperDeducted) {
         const material = state.items.find(i => i.id === order.materialId);
         const spend = Number(order.spentSheets) || 0;
@@ -984,7 +982,6 @@
         }
       }
 
-      // Запоминаем предыдущий статус при постановке на стоп
       if (newStatus === 'stop' && order.status !== 'stop') {
         order.prevStatus = order.status;
       }
@@ -1003,7 +1000,6 @@
       const order = state.orders.find(o => o.id === id);
       if (!order || order.status !== 'stop') return;
 
-      // Восстанавливаем предыдущий статус, чтобы не откатывать в «Согласование»
       const target = order.prevStatus || 'new';
       order.status = target;
       order.prevStatus = '';
@@ -1071,7 +1067,6 @@
           state.items = data.items;
           state.orders = data.orders.reverse().map(o => {
             if (!o.prevStatus) o.prevStatus = '';
-            // Миграция для старых заказов: если есть расход бумаги и статус «в печати»/дальше/«стоп» — считаем, что бумага уже списана
             if (!o.paperDeducted && o.spentSheets > 0) {
               if (['stop', 'in_work', 'post', 'ready', 'issued'].indexOf(o.status) !== -1) {
                 o.paperDeducted = true;
@@ -1091,9 +1086,6 @@
       } catch (err) { console.error(err); } finally { btn.disabled = false; btn.textContent = 'Обновить'; }
     }
 
-    // ==========================================
-    // ЭКСПОРТ В EXCEL
-    // ==========================================
     function exportOrdersToExcel() {
       const dateType = document.getElementById('expOrdDateType').value;
       const startVal = document.getElementById('expOrdStart').value;
