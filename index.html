@@ -13,13 +13,18 @@
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 84px; }
-    
+
     /* ЭКРАН ЛОГИНА */
-    #loginScreen { position: fixed; inset: 0; background: linear-gradient(135deg, var(--primary-dark), var(--primary)); z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+    #loginScreen { position: fixed; inset: 0; background: linear-gradient(135deg, var(--primary-dark), var(--primary)); z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; overflow-y: auto; }
     .login-box { background: #fff; padding: 30px 20px; border-radius: 16px; width: 100%; max-width: 360px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
     .login-box h2 { margin-top: 0; color: var(--primary-dark); font-size: 22px; }
     .login-box input, .login-box select { margin-bottom: 15px; padding: 12px; font-size: 16px; }
     .login-box button { width: 100%; padding: 14px; font-size: 16px; font-weight: bold; background: var(--accent, #dc2626); color: white; border: none; border-radius: 10px; cursor: pointer; }
+    .url-section { margin-bottom: 16px; text-align: left; background: #f9fafb; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .url-section label { font-size: 12px; font-weight: 700; color: var(--muted); display: block; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .url-section input { margin-bottom: 8px; padding: 10px; font-size: 14px; }
+    .url-section .url-btn { width: 100%; padding: 10px; font-size: 13px; font-weight: 700; background: #0f766e; color: #fff; border: none; border-radius: 8px; cursor: pointer; }
+    .url-section .url-hint { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
 
     /* АНИМАЦИЯ ЗАГРУЗКИ */
     #preloader { position: fixed; inset: 0; background: #ffffff; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.6s ease-out, visibility 0.6s ease-out; }
@@ -41,7 +46,7 @@
     header h1 { margin: 0; font-size: 17px; font-weight: 700; }
     header p { margin: 4px 0 0; font-size: 12px; opacity: 0.9; }
     .logout-btn { background: rgba(255,255,255,0.2); border: none; color: white; padding: 4px 8px; border-radius: 6px; font-size: 12px; cursor: pointer; }
-    
+
     .staff-bar { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; }
     .staff-bar label { font-size: 13px; font-weight: 700; white-space: nowrap; }
     .staff-bar select { flex: 1; padding: 9px 12px; font-size: 14px; font-weight: 600; color: var(--primary-dark); }
@@ -66,7 +71,7 @@
     .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #e0e7ff; color: var(--primary-dark); }
     .badge-low { background: #fee2e2; color: var(--danger); }
     .status-badge { padding: 4px 10px; border-radius: 8px; font-weight: bold; font-size: 12px; text-align: center; display: inline-block;}
-    .st-new { background: #fef3c7; color: #92400e; } 
+    .st-new { background: #fef3c7; color: #92400e; }
     .st-queue { background: #e0e7ff; color: #4338ca; }
     .st-inwork { background: #dbeafe; color: #1e40af; }
     .st-post { background: #ffedd5; color: #9a3412; } .st-ready { background: #dcfce7; color: #166534; }
@@ -76,12 +81,12 @@
     .card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
     .log-item { padding: 12px; border-bottom: 1px solid var(--border); } .log-item:last-child { border-bottom: none; }
     .log-plus { color: var(--success); font-weight: 700; } .log-minus { color: var(--danger); font-weight: 700; }
-    
+
     /* 5 вкладок */
     .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); z-index: 20; }
     .nav-btn { background: none; border: none; padding: 10px 2px; font-size: 10px; font-weight: 600; color: var(--muted); cursor: pointer; min-height: 58px; }
     .nav-btn.active { color: var(--primary); background: #eff6ff; }
-    
+
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); display: none; align-items: flex-end; justify-content: center; z-index: 40; }
     .modal-backdrop.open { display: flex; }
     .modal { background: #fff; width: 100%; max-width: 640px; border-radius: 20px 20px 0 0; padding: 18px; max-height: 90vh; overflow-y: auto; }
@@ -97,7 +102,7 @@
     .order-details { font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
     .manager-name { font-size: 13px; color: var(--primary-dark); font-weight: 600; margin-top: 6px; display: inline-block; background: #e0e7ff; padding: 4px 8px; border-radius: 6px;}
     .paper-usage { font-size: 12px; color: #b91c1c; font-weight: 600; margin-top: 4px; }
-    
+
     /* Стили для Аналитики */
     .analytics-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
     .analytics-card { background: #fff; padding: 15px; border-radius: 10px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.05); text-align: center; }
@@ -105,7 +110,7 @@
     .analytics-card .value { font-size: 22px; font-weight: 800; color: var(--primary-dark); }
     .analytics-card.income .value { color: var(--success); }
     .analytics-card.debt .value { color: var(--danger); }
-    
+
     .manager-stat-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 14px; }
     .manager-stat-row:last-child { border-bottom: none; }
   </style>
@@ -115,16 +120,29 @@
   <!-- ЭКРАН ЛОГИНА -->
   <div id="loginScreen">
     <div class="login-box">
-      <img src="logo.png" style="height: 40px; margin-bottom: 20px;" onerror="this.style.display='none'">
+      <img src="logo.png" style="height: 40px; margin-bottom: 16px;" onerror="this.style.display='none'">
       <h2 style="margin-top:0;">Вход в систему</h2>
-      <p style="color: var(--muted); font-size: 14px; margin-bottom: 20px;">Выберите себя и введите пароль</p>
-      
-      <select id="loginUserSelect" style="width: 100%; margin-bottom: 10px;">
-        <!-- Список заполнится из JS -->
+      <p style="color: var(--muted); font-size: 13px; margin-bottom: 16px;">Выберите себя и введите пароль</p>
+
+      <!-- БЛОК URL (всегда доступен, чтобы можно было сменить/задать URL) -->
+      <div class="url-section" id="urlSection">
+        <label for="loginScriptUrl">URL веб-приложения Apps Script</label>
+        <input type="url" id="loginScriptUrl"
+               placeholder="https://script.google.com/macros/s/.../exec" />
+        <button type="button" class="url-btn" onclick="saveUrlAndLoadStaff()">
+          Сохранить URL и загрузить сотрудников
+        </button>
+        <div class="url-hint">
+          URL берётся в скрипте: «Развернуть → Управление развертываниями → Веб-приложение».
+        </div>
+      </div>
+
+      <select id="loginUserSelect">
+        <option value="">-- Сначала укажите URL скрипта --</option>
       </select>
-      <input type="password" id="loginPassword" placeholder="Пароль (например, 1234)" style="width: 100%; margin-bottom: 15px;">
-      <button onclick="doLogin()" style="width: 100%; padding: 12px; background: #1d4ed8; color: white; border: none; border-radius: 8px; font-weight: bold; font-size: 16px;">Войти</button>
-      
+      <input type="password" id="loginPassword" placeholder="Пароль" />
+      <button id="loginSubmitBtn" onclick="doLogin()">Войти</button>
+
       <div id="loginError" style="color: red; font-size: 13px; margin-top: 10px; display: none;"></div>
     </div>
   </div>
@@ -336,9 +354,9 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'print_warehouse_team_v17';
+    const STORAGE_KEY = 'print_warehouse_team_v18';
     let state = loadState();
-    let nextOrderNum = 2200; 
+    let nextOrderNum = 2200;
     let isSaving = false;
 
     // ==========================================
@@ -349,14 +367,14 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return { scriptUrl: '', isLoggedIn: false, staffList: [], activeStaff: '', items: [], orders: [], logs: [] };
         const p = JSON.parse(raw);
-        return { 
-          scriptUrl: p.scriptUrl || '', 
-          isLoggedIn: p.isLoggedIn || false, // Флаг авторизации
-          staffList: p.staffList || [], 
-          activeStaff: p.activeStaff || '', 
-          items: p.items || [], 
-          orders: p.orders || [], 
-          logs: p.logs || [] 
+        return {
+          scriptUrl: p.scriptUrl || '',
+          isLoggedIn: p.isLoggedIn || false,
+          staffList: p.staffList || [],
+          activeStaff: p.activeStaff || '',
+          items: p.items || [],
+          orders: p.orders || [],
+          logs: p.logs || []
         };
       } catch { return { scriptUrl: '', isLoggedIn: false, staffList: [], activeStaff: '', items: [], orders: [], logs: [] }; }
     }
@@ -365,11 +383,9 @@
 
     // Проверка при загрузке страницы
     document.addEventListener('DOMContentLoaded', () => {
-      // Загружаем настройки скрипта (нужен для логина)
       const scriptUrlInput = document.getElementById('scriptUrlInput');
       if (scriptUrlInput) scriptUrlInput.value = state.scriptUrl;
 
-      // Если не залогинен - показываем экран логина
       if (!state.isLoggedIn || !state.activeStaff) {
         showLoginScreen();
       } else {
@@ -380,30 +396,85 @@
 
     function showLoginScreen() {
       document.getElementById('loginScreen').style.display = 'flex';
-      
-      // Если сотрудники уже загружены локально, заполняем список
+
+      const urlInput = document.getElementById('loginScriptUrl');
+      const userSelect = document.getElementById('loginUserSelect');
+
+      // всегда подставляем сохранённый URL, если есть
+      urlInput.value = state.scriptUrl || '';
+
+      if (!state.scriptUrl) {
+        userSelect.innerHTML = '<option value="">-- Сначала укажите URL скрипта --</option>';
+        return;
+      }
+
       if (state.staffList.length > 0) {
         fillLoginUsers(state.staffList);
-      } else if (state.scriptUrl) {
-        // Если нет, пробуем стянуть список с сервера
-        fetch(`${state.scriptUrl}?action=sync`)
-          .then(res => res.json())
-          .then(data => {
-            if (data.ok && data.staffList) {
-              state.staffList = data.staffList;
-              saveLocalState();
-              fillLoginUsers(data.staffList);
-            }
-          }).catch(e => {
-            document.getElementById('loginError').style.display = 'block';
-            document.getElementById('loginError').textContent = 'Ошибка связи с сервером. Проверьте интернет.';
-          });
+      } else {
+        // URL есть, сотрудников нет — тянем с сервера
+        loadStaffForLogin();
       }
+    }
+
+    async function loadStaffForLogin() {
+      if (!state.scriptUrl) return;
+      const errEl = document.getElementById('loginError');
+      const userSelect = document.getElementById('loginUserSelect');
+      errEl.style.display = 'none';
+      userSelect.innerHTML = '<option value="">Загрузка сотрудников...</option>';
+
+      try {
+        const res = await fetch(`${state.scriptUrl}?action=staff`);
+        const data = await res.json();
+
+        if (data.ok && Array.isArray(data.staffList)) {
+          state.staffList = data.staffList;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          fillLoginUsers(data.staffList);
+          if (data.staffList.length === 0) {
+            errEl.style.display = 'block';
+            errEl.textContent = 'На сервере пока нет сотрудников. Добавьте их в лист «Сотрудники» таблицы.';
+          }
+        } else {
+          errEl.style.display = 'block';
+          errEl.textContent = data.error || 'Сервер вернул неожиданный ответ. Проверьте URL.';
+        }
+      } catch (e) {
+        userSelect.innerHTML = '<option value="">-- Не удалось загрузить --</option>';
+        errEl.style.display = 'block';
+        errEl.textContent = 'Ошибка сети: ' + e.message + '. Проверьте URL и доступ к развёртыванию (доступ «Все»).';
+      }
+    }
+
+    async function saveUrlAndLoadStaff() {
+      const url = document.getElementById('loginScriptUrl').value.trim();
+      const errEl = document.getElementById('loginError');
+
+      if (!url) {
+        errEl.style.display = 'block';
+        errEl.textContent = 'Введите URL веб-приложения Apps Script.';
+        return;
+      }
+      if (!/^https?:\/\//i.test(url)) {
+        errEl.style.display = 'block';
+        errEl.textContent = 'URL должен начинаться с https:// (или http://).';
+        return;
+      }
+
+      state.scriptUrl = url;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      errEl.style.display = 'none';
+
+      await loadStaffForLogin();
     }
 
     function fillLoginUsers(staffList) {
       const select = document.getElementById('loginUserSelect');
-      select.innerHTML = '<option value="">-- Выберите себя --</option>' + 
+      if (!staffList || !staffList.length) {
+        select.innerHTML = '<option value="">-- Нет сотрудников --</option>';
+        return;
+      }
+      select.innerHTML = '<option value="">-- Выберите себя --</option>' +
         staffList.map(s => `<option value="${escapeAttr(s.name)}">${escapeHtml(s.name)}</option>`).join('');
     }
 
@@ -411,8 +482,8 @@
       const name = document.getElementById('loginUserSelect').value;
       const pass = document.getElementById('loginPassword').value;
       const errEl = document.getElementById('loginError');
-      const btn = document.querySelector('#loginScreen button');
-      
+      const btn = document.getElementById('loginSubmitBtn');
+
       if (!name || !pass) {
         errEl.style.display = 'block';
         errEl.textContent = 'Выберите имя и введите пароль';
@@ -420,7 +491,7 @@
       }
       if (!state.scriptUrl) {
         errEl.style.display = 'block';
-        errEl.textContent = 'В настройках (на другом устройстве) не указан URL скрипта!';
+        errEl.textContent = 'Сначала укажите URL скрипта и нажмите «Сохранить URL и загрузить сотрудников».';
         return;
       }
 
@@ -430,14 +501,13 @@
       try {
         const res = await fetch(`${state.scriptUrl}?action=login&name=${encodeURIComponent(name)}&pass=${encodeURIComponent(pass)}`);
         const data = await res.json();
-        
+
         if (data.ok) {
           state.isLoggedIn = true;
           state.activeStaff = name;
           saveLocalState();
-          
+
           document.getElementById('loginScreen').style.display = 'none';
-          // Обновляем данные после входа
           syncFromSheet();
         } else {
           errEl.style.display = 'block';
@@ -468,7 +538,7 @@
       setTimeout(() => {
         const preloader = document.getElementById('preloader');
         if (preloader) preloader.classList.add('hidden');
-      }, 3000); 
+      }, 3000);
     });
 
     function switchTab(tab) {
@@ -511,46 +581,46 @@
       if (btnAddOrder) btnAddOrder.style.display = isProduction ? 'none' : 'block';
     }
 
-    function onStaffChange() { 
-      state.activeStaff = document.getElementById('activeStaffSelect').value; 
-      saveLocalState(); 
+    function onStaffChange() {
+      state.activeStaff = document.getElementById('activeStaffSelect').value;
+      saveLocalState();
     }
-    
+
     async function addStaff() {
       if (state.staffList.length >= 10) return alert('Максимум 10.');
       const name = document.getElementById('newStaffName').value.trim();
       const role = document.getElementById('newStaffRole').value;
-      const password = document.getElementById('newStaffPassword').value.trim() || '1234'; // По умолчанию 1234
-      
-      if (!name) return alert('Введите имя'); 
-      state.staffList.push({ name, role, password }); // Сохраняем локально
-      document.getElementById('newStaffName').value = ''; 
+      const password = document.getElementById('newStaffPassword').value.trim() || '1234';
+
+      if (!name) return alert('Введите имя');
+      state.staffList.push({ name, role, password });
+      document.getElementById('newStaffName').value = '';
       document.getElementById('newStaffPassword').value = '';
-      
+
       saveLocalState();
       await postToSheet({ type: 'syncStaff', staffList: state.staffList });
     }
-    
-    async function removeStaff(index) { 
-      if (confirm('Удалить?')) { 
-        state.staffList.splice(index, 1); 
-        saveLocalState(); 
+
+    async function removeStaff(index) {
+      if (confirm('Удалить?')) {
+        state.staffList.splice(index, 1);
+        saveLocalState();
         await postToSheet({ type: 'syncStaff', staffList: state.staffList });
-      } 
+      }
     }
 
     function renderAll() {
-      if (!state.isLoggedIn) return; // Если не вошли, ничего не рендерим
+      if (!state.isLoggedIn) return;
       renderStaffUI();
-      
+
       const scriptUrlInput = document.getElementById('scriptUrlInput');
       if (scriptUrlInput) scriptUrlInput.value = state.scriptUrl;
-      
+
       const summary = document.getElementById('headerSummary');
       if (summary) summary.textContent = `Заказов: ${state.orders.length} · Склад: ${state.items.length}`;
-      
-      renderStock(); 
-      renderOrders(); 
+
+      renderStock();
+      renderOrders();
       renderAnalytics();
       renderLogs();
     }
@@ -605,9 +675,9 @@
         if (order.status === 'ready') { statusClass = 'st-ready'; statusText = 'Готов'; }
         if (order.status === 'issued') { statusClass = 'st-issued'; statusText = 'Отдан'; }
         if (order.status === 'stop') { statusClass = 'st-stop'; statusText = 'СТОП'; }
-        
+
         const material = state.items.find(i => i.id === order.materialId);
-        
+
         let dueDateHtml = '';
         if (order.dueDate) {
           const due = new Date(order.dueDate);
@@ -658,10 +728,9 @@
     // АНАЛИТИКА
     // ==========================================
     function renderAnalytics() {
-      // Устанавливаем даты по умолчанию (с 1-го числа текущего месяца по сегодня)
       const startEl = document.getElementById('anaStartDate');
       const endEl = document.getElementById('anaEndDate');
-      
+
       if (!startEl.value) {
         const d = new Date();
         d.setDate(1);
@@ -674,7 +743,6 @@
       const startDate = new Date(startEl.value); startDate.setHours(0,0,0,0);
       const endDate = new Date(endEl.value); endDate.setHours(23,59,59,999);
 
-      // Фильтруем заказы по дате создания (order.date)
       const filtered = state.orders.filter(o => {
         const oDate = new Date(o.date);
         return oDate >= startDate && oDate <= endDate;
@@ -694,22 +762,19 @@
           totalUnpaid += Number(o.sum) || 0;
         }
 
-        // Считаем по менеджерам (только оплаченные)
         if (o.isPaid) {
           const m = o.staff || 'Не указан';
           managers[m] = (managers[m] || 0) + (Number(o.sum) || 0);
         }
       });
 
-      // Вывод карточек
       document.getElementById('anaTotalCount').textContent = totalCount;
       document.getElementById('anaTotalSum').textContent = totalSum.toLocaleString('ru-RU') + ' ₽';
       document.getElementById('anaTotalPaid').textContent = totalPaid.toLocaleString('ru-RU') + ' ₽';
       document.getElementById('anaTotalUnpaid').textContent = totalUnpaid.toLocaleString('ru-RU') + ' ₽';
 
-      // Вывод по менеджерам
       const manList = document.getElementById('anaManagersList');
-      const sortedManagers = Object.entries(managers).sort((a, b) => b[1] - a[1]); // Сортируем по убыванию
+      const sortedManagers = Object.entries(managers).sort((a, b) => b[1] - a[1]);
 
       if (sortedManagers.length === 0) {
         manList.innerHTML = '<div class="empty">Нет оплаченных заказов за этот период.</div>';
@@ -739,14 +804,14 @@
       if (currentEmp && currentEmp.role === 'Производство') return alert('Сотрудники производства не могут создавать новые заказы.');
 
       document.getElementById('ordNumber').value = ++nextOrderNum;
-      document.getElementById('ordClient').value = ''; 
+      document.getElementById('ordClient').value = '';
       document.getElementById('ordItem').value = '';
-      document.getElementById('ordFormat').value = ''; 
-      document.getElementById('ordColor').value = '4+4'; 
-      document.getElementById('ordQty').value = 100; 
-      document.getElementById('ordPrice').value = 0; 
+      document.getElementById('ordFormat').value = '';
+      document.getElementById('ordColor').value = '4+4';
+      document.getElementById('ordQty').value = 100;
+      document.getElementById('ordPrice').value = 0;
       document.getElementById('ordSum').value = 0;
-      document.getElementById('ordSpentSheets').value = 0; 
+      document.getElementById('ordSpentSheets').value = 0;
       document.getElementById('ordComment').value = '';
       document.getElementById('ordDueDate').value = new Date().toISOString().split('T')[0];
       document.getElementById('ordMaterial').innerHTML = '<option value="">-- Без материала --</option>' + state.items.map(i => `<option value="${i.id}">${escapeHtml(i.name)} (${i.qty})</option>`).join('');
@@ -758,13 +823,13 @@
     async function saveOrder() {
       const order = {
         id: String(Date.now()), number: document.getElementById('ordNumber').value,
-        client: document.getElementById('ordClient').value.trim(), 
+        client: document.getElementById('ordClient').value.trim(),
         item: document.getElementById('ordItem').value.trim(),
-        format: document.getElementById('ordFormat').value.trim(), 
-        color: document.getElementById('ordColor').value,         
-        materialId: document.getElementById('ordMaterial').value, 
+        format: document.getElementById('ordFormat').value.trim(),
+        color: document.getElementById('ordColor').value,
+        materialId: document.getElementById('ordMaterial').value,
         qty: Number(document.getElementById('ordQty').value),
-        price: Number(document.getElementById('ordPrice').value), 
+        price: Number(document.getElementById('ordPrice').value),
         sum: Number(document.getElementById('ordSum').value),
         spentSheets: Number(document.getElementById('ordSpentSheets').value) || 0,
         comment: document.getElementById('ordComment').value.trim(), status: 'new', isPaid: false,
@@ -772,27 +837,27 @@
       };
       if (!order.client || !order.item) return alert('Заполните заказчика и изделие.');
       state.orders.unshift(order); closeModal('orderModal'); saveLocalState();
-      
+
       await postToSheet({ type: 'saveOrder', order });
     }
 
     async function togglePaid(id) {
       const order = state.orders.find(o => o.id === id);
-      if (order) { 
-        order.isPaid = !order.isPaid; 
-        saveLocalState(); 
-        await postToSheet({ type: 'updateOrderStatus', orderId: order.id, status: order.status, isPaid: order.isPaid }); 
+      if (order) {
+        order.isPaid = !order.isPaid;
+        saveLocalState();
+        await postToSheet({ type: 'updateOrderStatus', orderId: order.id, status: order.status, isPaid: order.isPaid });
       }
     }
 
     async function changeOrderStatus(id, newStatus) {
       const order = state.orders.find(o => o.id === id);
       if (!order) return;
-      
+
       if (newStatus === 'in_work' && order.status === 'in_queue' && order.materialId) {
         const material = state.items.find(i => i.id === order.materialId);
         const spend = Number(order.spentSheets) || 0;
-        
+
         if (material && spend > 0) {
           if (material.qty < spend && !confirm(`На складе ${material.qty} лист., а нужно списать ${spend}. Продолжить?`)) return;
           material.qty = Math.max(0, material.qty - spend);
@@ -802,8 +867,8 @@
           await postToSheet({ type: 'addLog', log: logEntry });
         }
       }
-      
-      order.status = newStatus; 
+
+      order.status = newStatus;
       saveLocalState();
       await postToSheet({ type: 'updateOrderStatus', orderId: order.id, status: order.status, isPaid: order.isPaid });
     }
@@ -822,30 +887,30 @@
       const isNew = !id;
       const itemObj = { id: id || String(Date.now()), name: document.getElementById('itemName').value.trim(), qty: Number(document.getElementById('itemQty').value), minQty: Number(document.getElementById('itemMinQty').value) };
       if (!itemObj.name) return alert('Введите название');
-      
-      if (isNew) state.items.unshift(itemObj); 
+
+      if (isNew) state.items.unshift(itemObj);
       else { const idx = state.items.findIndex(x => x.id === id); if (idx !== -1) state.items[idx] = itemObj; }
-      
-      closeModal('itemModal'); 
-      saveLocalState(); 
-      
+
+      closeModal('itemModal');
+      saveLocalState();
+
       await postToSheet({ type: 'saveItem', item: itemObj, isNew });
     }
 
-    function saveSettings() { 
-      state.scriptUrl = document.getElementById('scriptUrlInput').value.trim(); 
-      saveLocalState(); 
-      alert('Сохранено. Если это первый запуск, страница сейчас перезагрузится для входа.');
+    function saveSettings() {
+      state.scriptUrl = document.getElementById('scriptUrlInput').value.trim();
+      saveLocalState();
+      alert('Сохранено. Страница перезагрузится для входа.');
       location.reload();
     }
 
     async function postToSheet(payload) {
       if (!state.scriptUrl) return alert('ОШИБКА: Не указан URL в настройках!');
       isSaving = true;
-      try { 
-        await fetch(state.scriptUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) }); 
-      } catch (err) { 
-        alert('ОШИБКА СЕТИ: ' + err.message); 
+      try {
+        await fetch(state.scriptUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+      } catch (err) {
+        alert('ОШИБКА СЕТИ: ' + err.message);
       } finally {
         setTimeout(() => { isSaving = false; }, 2500);
       }
@@ -854,21 +919,21 @@
     async function syncFromSheet() {
       if (!state.scriptUrl) return alert('Укажите URL скрипта.');
       if (isSaving) return alert('Подождите пару секунд. Данные еще сохраняются в Google Таблицу.');
-      
+
       const btn = document.getElementById('syncBtn'); btn.disabled = true; btn.textContent = 'Загрузка...';
       try {
         const res = await fetch(`${state.scriptUrl}?action=sync`); const data = await res.json();
-        if (data.ok) { 
-          state.items = data.items; 
-          state.orders = data.orders.reverse(); 
-          state.logs = data.logs.reverse(); 
+        if (data.ok) {
+          state.items = data.items;
+          state.orders = data.orders.reverse();
+          state.logs = data.logs.reverse();
           if (data.staffList && data.staffList.length > 0) {
             state.staffList = data.staffList;
             if (!state.staffList.find(s => s.name === state.activeStaff)) {
               state.activeStaff = state.staffList[0].name;
             }
           }
-          saveLocalState(); 
+          saveLocalState();
         }
       } catch (err) { console.error(err); } finally { btn.disabled = false; btn.textContent = 'Обновить'; }
     }
