@@ -126,7 +126,6 @@
       <h2 style="margin-top:0;">Вход в систему</h2>
       <p style="color: var(--muted); font-size: 13px; margin-bottom: 16px;">Выберите себя и введите пароль</p>
 
-      <!-- БЛОК URL -->
       <div class="url-section" id="urlSection">
         <label for="loginScriptUrl">URL веб-приложения Apps Script</label>
         <input type="url" id="loginScriptUrl"
@@ -173,7 +172,7 @@
   </header>
 
   <div class="container">
-    <!-- Кто вошёл (не редактируется) -->
+    <!-- Кто вошёл -->
     <div class="staff-bar">
       <label>Вы вошли как:</label>
       <div id="activeStaffDisplay" class="staff-name-display">—</div>
@@ -319,10 +318,11 @@
     </div>
   </div>
 
-  <!-- МОДАЛКА ЗАКАЗА -->
+  <!-- МОДАЛКА ЗАКАЗА (создание/редактирование) -->
   <div class="modal-backdrop" id="orderModal">
     <div class="modal">
-      <h3 style="margin-top:0">Новый заказ</h3>
+      <h3 id="orderModalTitle" style="margin-top:0">Новый заказ</h3>
+      <input type="hidden" id="editOrderId" />
       <div class="row-2">
         <div class="form-group"><label>Номер</label><input type="text" id="ordNumber" /></div>
         <div class="form-group"><label>Заказчик</label><input type="text" id="ordClient" /></div>
@@ -397,6 +397,10 @@
       return emp ? emp.role : '';
     }
     function canCreateOrders() {
+      const r = currentRole();
+      return r === 'Админ' || r === 'Руководство' || r === 'Менеджер по продажам';
+    }
+    function canEditOrders() {
       const r = currentRole();
       return r === 'Админ' || r === 'Руководство' || r === 'Менеджер по продажам';
     }
@@ -569,14 +573,12 @@
     }
 
     function renderStaffUI() {
-      // Отображение текущего пользователя — только текст, без выбора
       const displayEl = document.getElementById('activeStaffDisplay');
       const roleEl = document.getElementById('activeStaffRole');
       const emp = state.staffList.find(s => s.name === state.activeStaff);
       if (displayEl) displayEl.textContent = emp ? emp.name : (state.activeStaff || '—');
       if (roleEl) roleEl.textContent = emp ? emp.role : '';
 
-      // Список сотрудников в настройках
       const staffListEl = document.getElementById('staffSettingsList');
       if (staffListEl) {
         staffListEl.innerHTML = state.staffList.map((s, i) => `
@@ -683,6 +685,7 @@
       if (!filtered.length) return listEl.innerHTML = `<div class="empty">Ничего не найдено.</div>`;
 
       const allowDelete = canDeleteOrders();
+      const allowEdit = canEditOrders();
 
       listEl.innerHTML = filtered.map(order => {
         let statusClass = 'st-new', statusText = 'Согласование';
@@ -702,7 +705,6 @@
           dueDateHtml = `<div class="due-date" style="${isOverdue ? '' : 'color: var(--muted); font-weight: normal;'}">Сдать: ${due.toLocaleDateString('ru-RU')}</div>`;
         }
 
-        // Дата/время заведения
         const createdHtml = order.date
           ? `<div class="created-at">Заведён: ${formatDateTime(order.date)}</div>`
           : '';
@@ -717,7 +719,10 @@
 
         const paperHtml = (order.spentSheets > 0) ? `<div class="paper-usage">Расход бумаги: ${order.spentSheets} лист.</div>` : '';
 
-        // Кнопка удаления (только для админа / руководства / менеджера)
+        const editBtn = allowEdit
+          ? `<button class="btn btn-outline" onclick="openOrderModal('${order.id}')">Изменить</button>`
+          : '';
+
         const deleteBtn = allowDelete
           ? `<button class="btn btn-outline" style="color:var(--danger); border-color:#fca5a5;" onclick="deleteOrder('${order.id}')">Удалить</button>`
           : '';
@@ -747,6 +752,7 @@
             ${actionBtn}
             ${order.status !== 'stop' && order.status !== 'issued' ? `<button class="btn btn-danger" onclick="changeOrderStatus('${order.id}', 'stop')">Стоп</button>` : ''}
             ${order.status === 'stop' ? `<button class="btn btn-warning" onclick="changeOrderStatus('${order.id}', 'new')">Возобновить</button>` : ''}
+            ${editBtn}
             ${deleteBtn}
           </div>
         </div>`;
@@ -804,7 +810,6 @@
       document.getElementById('anaTotalPaid').textContent = totalPaid.toLocaleString('ru-RU') + ' ₽';
       document.getElementById('anaTotalUnpaid').textContent = totalUnpaid.toLocaleString('ru-RU') + ' ₽';
 
-      // Оплаченные
       const manList = document.getElementById('anaManagersList');
       const sortedPaid = Object.entries(managersPaid).sort((a, b) => b[1] - a[1]);
       if (sortedPaid.length === 0) {
@@ -818,7 +823,6 @@
         `).join('');
       }
 
-      // Оплаченные + неоплаченные
       const manTotalList = document.getElementById('anaManagersTotalList');
       const sortedTotal = Object.entries(managersTotal).sort((a, b) => b[1] - a[1]);
       if (sortedTotal.length === 0) {
@@ -844,29 +848,55 @@
         </div>`).join('');
     }
 
-    function openOrderModal() {
-      if (!canCreateOrders()) return alert('У вас нет прав на создание заказов.');
+    // ==========================================
+    // МОДАЛКА ЗАКАЗА (создание / редактирование)
+    // ==========================================
+    function openOrderModal(id) {
+      const editId = id || '';
+      const isEdit = !!editId;
 
-      document.getElementById('ordNumber').value = ++nextOrderNum;
-      document.getElementById('ordClient').value = '';
-      document.getElementById('ordItem').value = '';
-      document.getElementById('ordFormat').value = '';
-      document.getElementById('ordColor').value = '4+4';
-      document.getElementById('ordQty').value = 100;
-      document.getElementById('ordPrice').value = 0;
-      document.getElementById('ordSum').value = 0;
-      document.getElementById('ordSpentSheets').value = 0;
-      document.getElementById('ordComment').value = '';
-      document.getElementById('ordDueDate').value = new Date().toISOString().split('T')[0];
-      document.getElementById('ordMaterial').innerHTML = '<option value="">-- Без материала --</option>' + state.items.map(i => `<option value="${i.id}">${escapeHtml(i.name)} (${i.qty})</option>`).join('');
+      if (isEdit && !canEditOrders()) return alert('У вас нет прав на редактирование заказов.');
+      if (!isEdit && !canCreateOrders()) return alert('У вас нет прав на создание заказов.');
+
+      const order = isEdit ? state.orders.find(o => o.id === editId) : null;
+      if (isEdit && !order) return alert('Заказ не найден.');
+
+      document.getElementById('editOrderId').value = editId;
+      document.getElementById('orderModalTitle').textContent = isEdit ? 'Редактировать заказ' : 'Новый заказ';
+
+      document.getElementById('ordNumber').value = isEdit ? order.number : ++nextOrderNum;
+      document.getElementById('ordClient').value = isEdit ? order.client : '';
+      document.getElementById('ordItem').value = isEdit ? order.item : '';
+      document.getElementById('ordFormat').value = isEdit ? (order.format || '') : '';
+      document.getElementById('ordColor').value = isEdit ? (order.color || '4+4') : '4+4';
+      document.getElementById('ordQty').value = isEdit ? order.qty : 100;
+      document.getElementById('ordPrice').value = isEdit ? order.price : 0;
+      document.getElementById('ordSum').value = isEdit ? order.sum : 0;
+      document.getElementById('ordSpentSheets').value = isEdit ? (order.spentSheets || 0) : 0;
+      document.getElementById('ordComment').value = isEdit ? (order.comment || '') : '';
+      document.getElementById('ordDueDate').value = isEdit ? (order.dueDate || '') : new Date().toISOString().split('T')[0];
+
+      const materialSelect = document.getElementById('ordMaterial');
+      materialSelect.innerHTML = '<option value="">-- Без материала --</option>' +
+        state.items.map(i => `<option value="${i.id}">${escapeHtml(i.name)} (${i.qty})</option>`).join('');
+      if (isEdit) materialSelect.value = order.materialId || '';
+
       document.getElementById('orderModal').classList.add('open');
     }
 
-    function calcOrderSum() { document.getElementById('ordSum').value = (Number(document.getElementById('ordQty').value) || 0) * (Number(document.getElementById('ordPrice').value) || 0); }
+    function calcOrderSum() {
+      document.getElementById('ordSum').value = (Number(document.getElementById('ordQty').value) || 0) * (Number(document.getElementById('ordPrice').value) || 0);
+    }
 
     async function saveOrder() {
-      const order = {
-        id: String(Date.now()), number: document.getElementById('ordNumber').value,
+      const editId = document.getElementById('editOrderId').value;
+      const isEdit = !!editId;
+
+      if (isEdit && !canEditOrders()) return alert('У вас нет прав на редактирование заказов.');
+      if (!isEdit && !canCreateOrders()) return alert('У вас нет прав на создание заказов.');
+
+      const fields = {
+        number: document.getElementById('ordNumber').value,
         client: document.getElementById('ordClient').value.trim(),
         item: document.getElementById('ordItem').value.trim(),
         format: document.getElementById('ordFormat').value.trim(),
@@ -876,13 +906,33 @@
         price: Number(document.getElementById('ordPrice').value),
         sum: Number(document.getElementById('ordSum').value),
         spentSheets: Number(document.getElementById('ordSpentSheets').value) || 0,
-        comment: document.getElementById('ordComment').value.trim(), status: 'new', isPaid: false,
-        date: new Date().toISOString(), staff: state.activeStaff, dueDate: document.getElementById('ordDueDate').value
+        comment: document.getElementById('ordComment').value.trim(),
+        dueDate: document.getElementById('ordDueDate').value
       };
-      if (!order.client || !order.item) return alert('Заполните заказчика и изделие.');
-      state.orders.unshift(order); closeModal('orderModal'); saveLocalState();
 
-      await postToSheet({ type: 'saveOrder', order });
+      if (!fields.client || !fields.item) return alert('Заполните заказчика и изделие.');
+
+      if (isEdit) {
+        const order = state.orders.find(o => o.id === editId);
+        if (!order) return alert('Заказ не найден.');
+        Object.assign(order, fields);
+        closeModal('orderModal');
+        saveLocalState();
+        await postToSheet({ type: 'updateOrder', order });
+      } else {
+        const order = {
+          id: String(Date.now()),
+          date: new Date().toISOString(),
+          staff: state.activeStaff,
+          status: 'new',
+          isPaid: false,
+          ...fields
+        };
+        state.orders.unshift(order);
+        closeModal('orderModal');
+        saveLocalState();
+        await postToSheet({ type: 'saveOrder', order });
+      }
     }
 
     async function deleteOrder(id) {
