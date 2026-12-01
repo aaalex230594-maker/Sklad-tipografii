@@ -1,1265 +1,935 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Dynamic Print · CRM</title>
-  <style>
-    :root {
-      --bg: #f3f4f6; --card: #ffffff; --text: #111827; --muted: #6b7280;
-      --primary: #1d4ed8; --primary-dark: #1e3a8a; --danger: #dc2626;
-      --danger-bg: #fef2f2; --success: #15803d; --success-bg: #f0fdf4;
-      --warning: #d97706; --border: #e5e7eb; --radius: 14px;
-    }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 84px; }
-
-    #loginScreen { position: fixed; inset: 0; background: linear-gradient(135deg, var(--primary-dark), var(--primary)); z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; overflow-y: auto; }
-    .login-box { background: #fff; padding: 30px 20px; border-radius: 16px; width: 100%; max-width: 360px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
-    .login-box h2 { margin-top: 0; color: var(--primary-dark); font-size: 22px; }
-    .login-box input, .login-box select { margin-bottom: 15px; padding: 12px; font-size: 16px; }
-    .login-box button { width: 100%; padding: 14px; font-size: 16px; font-weight: bold; background: var(--accent, #dc2626); color: white; border: none; border-radius: 10px; cursor: pointer; }
-    .url-section { margin-bottom: 16px; text-align: left; background: #f9fafb; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
-    .url-section label { font-size: 12px; font-weight: 700; color: var(--muted); display: block; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
-    .url-section input { margin-bottom: 8px; padding: 10px; font-size: 14px; }
-    .url-section .url-btn { width: 100%; padding: 10px; font-size: 13px; font-weight: 700; background: #0f766e; color: #fff; border: none; border-radius: 8px; cursor: pointer; }
-    .url-section .url-hint { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
-
-    #preloader { position: fixed; inset: 0; background: #ffffff; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.6s ease-out, visibility 0.6s ease-out; }
-    #preloader.hidden { opacity: 0; visibility: hidden; }
-    .cmyk-loader { display: flex; gap: 12px; margin-bottom: 24px; }
-    .cmyk-dot { width: 18px; height: 18px; border-radius: 50%; animation: bounce 1.4s infinite ease-in-out both; }
-    .dot-cyan { background-color: #00AEEF; animation-delay: -0.32s; }
-    .dot-magenta { background-color: #EC008C; animation-delay: -0.16s; }
-    .dot-yellow { background-color: #FFF200; animation-delay: 0s; }
-    .dot-black { background-color: #231F20; animation-delay: 0.16s; }
-    @keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
-    .preloader-logo { font-size: 28px; font-weight: 800; color: #1e3a8a; letter-spacing: 1px; text-transform: uppercase; animation: pulse-logo 2s infinite ease-in-out; }
-    .preloader-logo span { color: #dc2626; }
-    @keyframes pulse-logo { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
-    .preloader-text { margin-top: 10px; font-size: 13px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
-
-    header { background: linear-gradient(135deg, var(--primary-dark), var(--primary)); color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12); }
-    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    header h1 { margin: 0; font-size: 17px; font-weight: 700; }
-    header p { margin: 4px 0 0; font-size: 12px; opacity: 0.9; }
-    .logout-btn { background: rgba(255,255,255,0.2); border: none; color: white; padding: 4px 8px; border-radius: 6px; font-size: 12px; cursor: pointer; }
-
-    .staff-bar { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; }
-    .staff-bar label { font-size: 13px; font-weight: 700; white-space: nowrap; }
-    .staff-bar .staff-name-display { flex: 1; padding: 9px 12px; font-size: 14px; font-weight: 600; color: var(--primary-dark); background: #f9fafb; border: 1px solid var(--border); border-radius: 10px; }
-    .staff-bar .role-chip { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #e0e7ff; color: var(--primary-dark); font-weight: 700; }
-    .container { max-width: 780px; margin: 0 auto; padding: 14px; }
-    .toolbar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-    input, select, textarea { width: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; font-size: 15px; background: #fff; color: var(--text); }
-    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
-    .btn { border: none; border-radius: 10px; padding: 11px 13px; font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; }
-    .btn-sm { min-height: 36px; padding: 6px 10px; font-size: 12px; }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-success { background: var(--success); color: #fff; }
-    .btn-danger { background: var(--danger); color: #fff; }
-    .btn-warning { background: var(--warning); color: #fff; }
-    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
-    .card { background: var(--card); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); }
-    .card.low-stock { border-color: #fca5a5; background: var(--danger-bg); }
-    .card.paid { border-color: #86efac; background: var(--success-bg); }
-    .card.stopped { border-color: #fca5a5; background: var(--danger-bg); }
-    .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-    .item-title { font-size: 16px; font-weight: 700; margin: 0 0 4px; }
-    .item-meta { font-size: 13px; color: var(--muted); }
-    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #e0e7ff; color: var(--primary-dark); }
-    .badge-low { background: #fee2e2; color: var(--danger); }
-    .status-badge { padding: 4px 10px; border-radius: 8px; font-weight: bold; font-size: 12px; text-align: center; display: inline-block;}
-    .st-new { background: #fef3c7; color: #92400e; }
-    .st-queue { background: #e0e7ff; color: #4338ca; }
-    .st-inwork { background: #dbeafe; color: #1e40af; }
-    .st-post { background: #ffedd5; color: #9a3412; } .st-ready { background: #dcfce7; color: #166534; }
-    .st-issued { background: #f3f4f6; color: #374151; border: 1px solid #d1d5db;} .st-stop { background: #fee2e2; color: #991b1b; }
-    .stock-box { margin-top: 10px; padding: 10px 12px; background: rgba(255, 255, 255, 0.8); border-radius: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-    .stock-main { font-size: 16px; font-weight: 700; } .stock-sub { font-size: 12px; color: var(--muted); }
-    .card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
-    .log-item { padding: 12px; border-bottom: 1px solid var(--border); } .log-item:last-child { border-bottom: none; }
-    .log-plus { color: var(--success); font-weight: 700; } .log-minus { color: var(--danger); font-weight: 700; }
-
-    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); z-index: 20; }
-    .nav-btn { background: none; border: none; padding: 10px 2px; font-size: 10px; font-weight: 600; color: var(--muted); cursor: pointer; min-height: 58px; }
-    .nav-btn.active { color: var(--primary); background: #eff6ff; }
-
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); display: none; align-items: flex-end; justify-content: center; z-index: 40; }
-    .modal-backdrop.open { display: flex; }
-    .modal { background: #fff; width: 100%; max-width: 640px; border-radius: 20px 20px 0 0; padding: 18px; max-height: 90vh; overflow-y: auto; }
-    .form-group { margin-bottom: 12px; } .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .hidden { display: none; }
-    .empty { text-align: center; padding: 36px 16px; color: var(--muted); }
-    .staff-list-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #f9fafb; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; font-size: 14px; }
-    .staff-role-tag { font-size: 11px; padding: 2px 6px; border-radius: 4px; background: #e5e7eb; color: #374151; margin-left: 8px; }
-    .filter-panel { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px; }
-    .filter-row { display: flex; gap: 8px; }
-    .filter-row select, .filter-row input { padding: 10px; font-size: 14px; }
-    .due-date { font-size: 12px; color: var(--danger); font-weight: bold; margin-top: 4px; }
-    .order-details { font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
-    .manager-name { font-size: 13px; color: var(--primary-dark); font-weight: 600; margin-top: 6px; display: inline-block; background: #e0e7ff; padding: 4px 8px; border-radius: 6px;}
-    .paper-usage { font-size: 12px; color: #b91c1c; font-weight: 600; margin-top: 4px; }
-    .created-at { font-size: 12px; color: var(--muted); margin-top: 4px; }
-    .paid-readonly { font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 8px; }
-    .paid-readonly.yes { background: #dcfce7; color: #166534; }
-    .paid-readonly.no { background: #f3f4f6; color: #6b7280; }
-
-    /* Комментарий переносится внутри карточки */
-    .order-comment {
-      font-size: 12px;
-      color: var(--danger);
-      margin-top: 8px;
-      word-break: break-word;
-      overflow-wrap: anywhere;
-      white-space: normal;
-      max-width: 100%;
-      line-height: 1.4;
-    }
-
-    .analytics-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
-    .analytics-card { background: #fff; padding: 15px; border-radius: 10px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.05); text-align: center; }
-    .analytics-card h4 { margin: 0 0 5px; font-size: 12px; color: var(--muted); text-transform: uppercase; }
-    .analytics-card .value { font-size: 22px; font-weight: 800; color: var(--primary-dark); }
-    .analytics-card.income .value { color: var(--success); }
-    .analytics-card.debt .value { color: var(--danger); }
-
-    .manager-stat-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 14px; }
-    .manager-stat-row:last-child { border-bottom: none; }
-
-    .export-block { border-top: 1px solid var(--border); padding-top: 8px; margin-top: 4px; }
-    .export-block .label { font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Dynamic Print · CRM</title>
+<style>
+:root { --bg:#f3f4f6;--card:#fff;--text:#111827;--muted:#6b7280;--primary:#1d4ed8;--primary-dark:#1e3a8a;--danger:#dc2626;--danger-bg:#fef2f2;--success:#15803d;--success-bg:#f0fdf4;--warning:#d97706;--border:#e5e7eb;--radius:14px; }
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);padding-bottom:84px}
+#loginScreen{position:fixed;inset:0;background:linear-gradient(135deg,var(--primary-dark),var(--primary));z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
+.login-box{background:#fff;padding:30px 20px;border-radius:16px;width:100%;max-width:360px;text-align:center;box-shadow:0 10px 25px rgba(0,0,0,.2)}
+.login-box h2{margin-top:0;color:var(--primary-dark);font-size:22px}
+.login-box input,.login-box select{margin-bottom:15px;padding:12px;font-size:16px}
+.login-box button{width:100%;padding:14px;font-size:16px;font-weight:bold;background:#dc2626;color:#fff;border:none;border-radius:10px;cursor:pointer}
+.url-section{margin-bottom:16px;text-align:left;background:#f9fafb;border:1px solid var(--border);border-radius:10px;padding:12px}
+.url-section label{font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
+.url-section input{margin-bottom:8px;padding:10px;font-size:14px}
+.url-section .url-btn{width:100%;padding:10px;font-size:13px;font-weight:700;background:#0f766e;color:#fff;border:none;border-radius:8px;cursor:pointer}
+.url-section .url-hint{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.4}
+#preloader{position:fixed;inset:0;background:#fff;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s ease-out,visibility .6s ease-out}
+#preloader.hidden{opacity:0;visibility:hidden}
+.cmyk-loader{display:flex;gap:12px;margin-bottom:24px}
+.cmyk-dot{width:18px;height:18px;border-radius:50%;animation:bounce 1.4s infinite ease-in-out both}
+.dot-cyan{background:#00AEEF;animation-delay:-.32s}.dot-magenta{background:#EC008C;animation-delay:-.16s}.dot-yellow{background:#FFF200;animation-delay:0s}.dot-black{background:#231F20;animation-delay:.16s}
+@keyframes bounce{0%,80%,100%{transform:scale(0)}40%{transform:scale(1)}}
+.preloader-logo{font-size:28px;font-weight:800;color:#1e3a8a;letter-spacing:1px;text-transform:uppercase;animation:pulse-logo 2s infinite ease-in-out}
+.preloader-logo span{color:#dc2626}
+@keyframes pulse-logo{0%,100%{opacity:1}50%{opacity:.6}}
+.preloader-text{margin-top:10px;font-size:13px;color:var(--muted);letter-spacing:2px;text-transform:uppercase}
+header{background:linear-gradient(135deg,var(--primary-dark),var(--primary));color:#fff;padding:14px 16px;position:sticky;top:0;z-index:20;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.header-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+header h1{margin:0;font-size:17px;font-weight:700}
+header p{margin:4px 0 0;font-size:12px;opacity:.9}
+.logout-btn{background:rgba(255,255,255,.2);border:none;color:#fff;padding:4px 8px;border-radius:6px;font-size:12px;cursor:pointer}
+.staff-bar{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;margin-bottom:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.staff-bar label{font-size:13px;font-weight:700;white-space:nowrap}
+.staff-bar .staff-name-display{flex:1;min-width:120px;padding:9px 12px;font-size:14px;font-weight:600;color:var(--primary-dark);background:#f9fafb;border:1px solid var(--border);border-radius:10px}
+.staff-bar .role-chip{font-size:11px;padding:2px 8px;border-radius:999px;background:#e0e7ff;color:var(--primary-dark);font-weight:700}
+.container{max-width:780px;margin:0 auto;padding:14px}
+.toolbar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+input,select,textarea{width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-size:15px;background:#fff;color:var(--text)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)}
+.btn{border:none;border-radius:10px;padding:11px 13px;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px}
+.btn-sm{min-height:36px;padding:6px 10px;font-size:12px}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-success{background:var(--success);color:#fff}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-warning{background:var(--warning);color:#fff}
+.btn-outline{background:#fff;color:var(--text);border:1px solid var(--border)}
+.card{background:var(--card);border-radius:var(--radius);padding:14px;margin-bottom:12px;border:1px solid var(--border);box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.card.low-stock{border-color:#fca5a5;background:var(--danger-bg)}
+.card.paid{border-color:#86efac;background:var(--success-bg)}
+.card.stopped{border-color:#fca5a5;background:var(--danger-bg)}
+.item-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.item-title{font-size:16px;font-weight:700;margin:0 0 4px}
+.item-meta{font-size:13px;color:var(--muted)}
+.badge{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#e0e7ff;color:var(--primary-dark)}
+.badge-low{background:#fee2e2;color:var(--danger)}
+.status-badge{padding:4px 10px;border-radius:8px;font-weight:bold;font-size:12px;text-align:center;display:inline-block}
+.st-new{background:#fef3c7;color:#92400e}
+.st-queue{background:#e0e7ff;color:#4338ca}
+.st-inwork{background:#dbeafe;color:#1e40af}
+.st-post{background:#ffedd5;color:#9a3412}.st-ready{background:#dcfce7;color:#166534}
+.st-issued{background:#f3f4f6;color:#374151;border:1px solid #d1d5db}.st-stop{background:#fee2e2;color:#991b1b}
+.stock-box{margin-top:10px;padding:10px 12px;background:rgba(255,255,255,.8);border-radius:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.stock-main{font-size:16px;font-weight:700}.stock-sub{font-size:12px;color:var(--muted)}
+.card-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.log-item{padding:12px;border-bottom:1px solid var(--border)}.log-item:last-child{border-bottom:none}
+.log-plus{color:var(--success);font-weight:700}.log-minus{color:var(--danger);font-weight:700}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(5,1fr);z-index:20}
+.nav-btn{background:none;border:none;padding:10px 2px;font-size:10px;font-weight:600;color:var(--muted);cursor:pointer;min-height:58px}
+.nav-btn.active{color:var(--primary);background:#eff6ff}
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:40}
+.modal-backdrop.open{display:flex}
+.modal{background:#fff;width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:18px;max-height:90vh;overflow-y:auto}
+.form-group{margin-bottom:12px}.form-group label{display:block;font-size:13px;font-weight:600;margin-bottom:5px}
+.row-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hidden{display:none}
+.empty{text-align:center;padding:36px 16px;color:var(--muted)}
+.staff-list-item{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#f9fafb;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;font-size:14px;gap:8px;flex-wrap:wrap}
+.staff-role-tag{font-size:11px;padding:2px 6px;border-radius:4px;background:#e5e7eb;color:#374151;margin-left:8px}
+.filter-panel{background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px}
+.filter-row{display:flex;gap:8px}
+.filter-row select,.filter-row input{padding:10px;font-size:14px}
+.due-date{font-size:12px;color:var(--danger);font-weight:bold;margin-top:4px}
+.order-details{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.5}
+.manager-name{font-size:13px;color:var(--primary-dark);font-weight:600;margin-top:6px;display:inline-block;background:#e0e7ff;padding:4px 8px;border-radius:6px}
+.paper-usage{font-size:12px;color:#b91c1c;font-weight:600;margin-top:4px}
+.created-at{font-size:12px;color:var(--muted);margin-top:4px}
+.paid-readonly{font-size:13px;font-weight:700;padding:6px 12px;border-radius:8px}
+.paid-readonly.yes{background:#dcfce7;color:#166534}
+.paid-readonly.no{background:#f3f4f6;color:#6b7280}
+.order-comment{font-size:12px;color:var(--danger);margin-top:8px;word-break:break-word;overflow-wrap:anywhere;white-space:normal;max-width:100%;line-height:1.4}
+.analytics-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:15px}
+.analytics-card{background:#fff;padding:15px;border-radius:10px;border:1px solid var(--border);box-shadow:0 1px 3px rgba(0,0,0,.05);text-align:center}
+.analytics-card h4{margin:0 0 5px;font-size:12px;color:var(--muted);text-transform:uppercase}
+.analytics-card .value{font-size:22px;font-weight:800;color:var(--primary-dark)}
+.analytics-card.income .value{color:var(--success)}
+.analytics-card.debt .value{color:var(--danger)}
+.manager-stat-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--border);font-size:14px}
+.manager-stat-row:last-child{border-bottom:none}
+.export-block{border-top:1px solid var(--border);padding-top:8px;margin-top:4px}
+.export-block .label{font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600}
+</style>
 </head>
 <body>
 
-  <div id="loginScreen">
-    <div class="login-box">
-      <img src="logo.png" style="height: 40px; margin-bottom: 16px;" onerror="this.style.display='none'">
-      <h2 style="margin-top:0;">Вход в систему</h2>
-      <p style="color: var(--muted); font-size: 13px; margin-bottom: 16px;">Выберите себя и введите пароль</p>
+<div id="loginScreen">
+  <div class="login-box">
+    <img src="logo.png" style="height:40px;margin-bottom:16px" onerror="this.style.display='none'">
+    <h2 style="margin-top:0">Вход в систему</h2>
+    <p style="color:var(--muted);font-size:13px;margin-bottom:16px">Выберите себя и введите пароль</p>
+    <div class="url-section">
+      <label for="loginScriptUrl">URL веб-приложения Apps Script</label>
+      <input type="url" id="loginScriptUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+      <button type="button" class="url-btn" onclick="saveUrlAndLoadStaff()">Сохранить URL и загрузить сотрудников</button>
+      <div class="url-hint">URL берётся в скрипте: «Развернуть → Управление развертываниями → Веб-приложение».</div>
+    </div>
+    <select id="loginUserSelect"><option value="">-- Сначала укажите URL скрипта --</option></select>
+    <input type="password" id="loginPassword" placeholder="Пароль" />
+    <button id="loginSubmitBtn" onclick="doLogin()">Войти</button>
+    <div id="loginError" style="color:red;font-size:13px;margin-top:10px;display:none"></div>
+  </div>
+</div>
 
-      <div class="url-section" id="urlSection">
-        <label for="loginScriptUrl">URL веб-приложения Apps Script</label>
-        <input type="url" id="loginScriptUrl"
-               placeholder="https://script.google.com/macros/s/.../exec" />
-        <button type="button" class="url-btn" onclick="saveUrlAndLoadStaff()">
-          Сохранить URL и загрузить сотрудников
-        </button>
-        <div class="url-hint">
-          URL берётся в скрипте: «Развернуть → Управление развертываниями → Веб-приложение».
-        </div>
-      </div>
+<div id="preloader">
+  <div class="cmyk-loader">
+    <div class="cmyk-dot dot-cyan"></div><div class="cmyk-dot dot-magenta"></div><div class="cmyk-dot dot-yellow"></div><div class="cmyk-dot dot-black"></div>
+  </div>
+  <div class="preloader-logo">Dynamic<span>Print</span></div>
+  <div class="preloader-text">Система управления</div>
+</div>
 
-      <select id="loginUserSelect">
-        <option value="">-- Сначала укажите URL скрипта --</option>
-      </select>
-      <input type="password" id="loginPassword" placeholder="Пароль" />
-      <button id="loginSubmitBtn" onclick="doLogin()">Войти</button>
-
-      <div id="loginError" style="color: red; font-size: 13px; margin-top: 10px; display: none;"></div>
+<header>
+  <div class="header-top">
+    <h1>Dynamic Print · CRM</h1>
+    <div style="display:flex;gap:5px">
+      <button class="btn btn-outline btn-sm" id="syncBtn" onclick="syncFromSheet()">Обновить</button>
+      <button class="logout-btn" onclick="logout()">Выйти</button>
     </div>
   </div>
+  <p id="headerSummary">Подключение...</p>
+</header>
 
-  <div id="preloader">
-    <div class="cmyk-loader">
-      <div class="cmyk-dot dot-cyan"></div>
-      <div class="cmyk-dot dot-magenta"></div>
-      <div class="cmyk-dot dot-yellow"></div>
-      <div class="cmyk-dot dot-black"></div>
-    </div>
-    <div class="preloader-logo">Dynamic<span>Print</span></div>
-    <div class="preloader-text">Система управления</div>
+<div class="container">
+  <div class="staff-bar">
+    <label>Вы вошли как:</label>
+    <div id="activeStaffDisplay" class="staff-name-display">—</div>
+    <span id="activeStaffRole" class="role-chip"></span>
   </div>
 
-  <header>
-    <div class="header-top">
-      <h1>Dynamic Print · CRM</h1>
-      <div style="display:flex; gap: 5px;">
-        <button class="btn btn-outline btn-sm" id="syncBtn" onclick="syncFromSheet()">Обновить</button>
-        <button class="logout-btn" onclick="logout()">Выйти</button>
-      </div>
+  <section id="tab-stock">
+    <div class="toolbar">
+      <input type="search" id="searchInput" class="search-box" placeholder="Поиск по складу..." oninput="renderStock()" />
+      <button class="btn btn-primary" onclick="openItemModal()">+ Материал</button>
+      <button class="btn btn-success" onclick="exportStockToExcel()">⬇ Excel</button>
     </div>
-    <p id="headerSummary">Подключение...</p>
-  </header>
+    <div id="stockList"></div>
+  </section>
 
-  <div class="container">
-    <div class="staff-bar">
-      <label>Вы вошли как:</label>
-      <div id="activeStaffDisplay" class="staff-name-display">—</div>
-      <span id="activeStaffRole" class="role-chip"></span>
-    </div>
-
-    <section id="tab-stock">
-      <div class="toolbar">
-        <input type="search" id="searchInput" class="search-box" placeholder="Поиск по складу..." oninput="renderStock()" />
-        <button class="btn btn-primary" onclick="openItemModal()">+ Материал</button>
-        <button class="btn btn-success" onclick="exportStockToExcel()">⬇ Excel</button>
+  <section id="tab-orders" class="hidden">
+    <div class="filter-panel">
+      <input type="search" id="ordSearch" placeholder="Поиск: номер, клиент, изделие..." oninput="renderOrders()" />
+      <div class="filter-row">
+        <select id="ordFilterStatus" onchange="renderOrders()">
+          <option value="ALL">Все статусы</option>
+          <option value="new">Согласование</option>
+          <option value="in_queue">В работу</option>
+          <option value="in_work">В печати</option>
+          <option value="post">Постобработка</option>
+          <option value="ready">Готов</option>
+          <option value="issued">Отдан клиенту</option>
+          <option value="stop">СТОП</option>
+        </select>
+        <select id="ordFilterDate" onchange="renderOrders()">
+          <option value="ALL">Все сроки</option>
+          <option value="today">Сдать сегодня</option>
+          <option value="tomorrow">Сдать завтра</option>
+          <option value="overdue">Просроченные</option>
+        </select>
       </div>
-      <div id="stockList"></div>
-    </section>
-
-    <section id="tab-orders" class="hidden">
-      <div class="filter-panel">
-        <input type="search" id="ordSearch" placeholder="Поиск: номер, клиент, изделие..." oninput="renderOrders()" />
+      <button class="btn btn-primary" id="btnAddOrder" style="width:100%" onclick="openOrderModal()">+ Новый заказ</button>
+      <div class="export-block">
+        <div class="label">Выгрузка заказов в Excel</div>
+        <select id="expOrdDateType" style="margin-bottom:6px">
+          <option value="created">По дате создания</option>
+          <option value="due">По дате сдачи</option>
+        </select>
         <div class="filter-row">
-          <select id="ordFilterStatus" onchange="renderOrders()">
-            <option value="ALL">Все статусы</option>
-            <option value="new">Согласование</option>
-            <option value="in_queue">В работу</option>
-            <option value="in_work">В печати</option>
-            <option value="post">Постобработка</option>
-            <option value="ready">Готов</option>
-            <option value="issued">Отдан клиенту</option>
-            <option value="stop">СТОП</option>
-          </select>
-          <select id="ordFilterDate" onchange="renderOrders()">
-            <option value="ALL">Все сроки</option>
-            <option value="today">Сдать сегодня</option>
-            <option value="tomorrow">Сдать завтра</option>
-            <option value="overdue">Просроченные</option>
-          </select>
+          <div style="flex:1"><label style="font-size:11px;color:var(--muted)">С:</label><input type="date" id="expOrdStart" /></div>
+          <div style="flex:1"><label style="font-size:11px;color:var(--muted)">По:</label><input type="date" id="expOrdEnd" /></div>
         </div>
-        <button class="btn btn-primary" id="btnAddOrder" style="width:100%" onclick="openOrderModal()">+ Новый заказ</button>
-
-        <div class="export-block">
-          <div class="label">Выгрузка заказов в Excel</div>
-          <select id="expOrdDateType" style="margin-bottom:6px;">
-            <option value="created">По дате создания</option>
-            <option value="due">По дате сдачи</option>
-          </select>
-          <div class="filter-row">
-            <div style="flex:1;">
-              <label style="font-size:11px; color:var(--muted);">С:</label>
-              <input type="date" id="expOrdStart" />
-            </div>
-            <div style="flex:1;">
-              <label style="font-size:11px; color:var(--muted);">По:</label>
-              <input type="date" id="expOrdEnd" />
-            </div>
-          </div>
-          <button class="btn btn-success btn-sm" style="width:100%; margin-top:8px;" onclick="exportOrdersToExcel()">⬇ Выгрузить в Excel</button>
-          <div style="font-size:11px; color:var(--muted); margin-top:6px;">Оставьте поля пустыми, чтобы выгрузить все заказы.</div>
-        </div>
-      </div>
-      <div id="ordersList"></div>
-    </section>
-
-    <section id="tab-analytics" class="hidden">
-      <div class="filter-panel">
-        <h3 style="margin-top:0;">Аналитика продаж</h3>
-        <div class="filter-row">
-          <div style="flex:1;">
-            <label style="font-size:12px; color:var(--muted);">С даты:</label>
-            <input type="date" id="anaStartDate" onchange="renderAnalytics()" />
-          </div>
-          <div style="flex:1;">
-            <label style="font-size:12px; color:var(--muted);">По дату:</label>
-            <input type="date" id="anaEndDate" onchange="renderAnalytics()" />
-          </div>
-        </div>
-      </div>
-
-      <div class="analytics-cards">
-        <div class="analytics-card">
-          <h4>Всего заказов</h4>
-          <div class="value" id="anaTotalCount">0</div>
-        </div>
-        <div class="analytics-card income">
-          <h4>Оплачено (Выручка)</h4>
-          <div class="value" id="anaTotalPaid">0 ₽</div>
-        </div>
-        <div class="analytics-card debt">
-          <h4>Не оплачено (Долги)</h4>
-          <div class="value" id="anaTotalUnpaid">0 ₽</div>
-        </div>
-        <div class="analytics-card">
-          <h4>Общий оборот</h4>
-          <div class="value" id="anaTotalSum">0 ₽</div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3 style="margin-top:0; font-size:16px;">Выручка по менеджерам (оплаченные)</h3>
-        <div id="anaManagersList"></div>
-      </div>
-
-      <div class="card" style="margin-top:12px;">
-        <h3 style="margin-top:0; font-size:16px;">Оборот по менеджерам (оплаченные + неоплаченные)</h3>
-        <div id="anaManagersTotalList"></div>
-      </div>
-    </section>
-
-    <section id="tab-logs" class="hidden">
-      <div class="card" id="logsList"></div>
-    </section>
-
-    <section id="tab-backup" class="hidden">
-      <div class="card">
-        <h3 style="margin-top:0">Сотрудники</h3>
-        <div class="row-2" style="margin-bottom: 12px;">
-          <input type="text" id="newStaffName" placeholder="Имя" />
-          <select id="newStaffRole">
-            <option value="Админ">Админ</option>
-            <option value="Руководство">Руководство</option>
-            <option value="Менеджер по продажам">Менеджер</option>
-            <option value="Производство">Производство</option>
-          </select>
-        </div>
-        <div class="row-2" style="margin-bottom: 12px;">
-          <input type="text" id="newStaffPassword" placeholder="Пароль (по умолч. 1234)" style="grid-column: span 2;" />
-        </div>
-        <button class="btn btn-primary btn-sm" style="width:100%; margin-bottom:12px;" onclick="addStaff()">Добавить сотрудника</button>
-        <div id="staffSettingsList"></div>
-      </div>
-
-      <div class="card">
-        <h3 style="margin-top:0">Связь с Google Таблицей</h3>
-        <div class="form-group">
-          <label>URL веб-приложения Apps Script</label>
-          <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/..." />
-        </div>
-        <button class="btn btn-primary" onclick="saveSettings()">Сохранить настройки</button>
-      </div>
-    </section>
-  </div>
-
-  <nav class="bottom-nav">
-    <button class="nav-btn active" id="nav-stock" onclick="switchTab('stock')">Склад</button>
-    <button class="nav-btn" id="nav-orders" onclick="switchTab('orders')">Заказы</button>
-    <button class="nav-btn" id="nav-analytics" onclick="switchTab('analytics')">Аналитика</button>
-    <button class="nav-btn" id="nav-logs" onclick="switchTab('logs')">Журнал</button>
-    <button class="nav-btn" id="nav-backup" onclick="switchTab('backup')">Настройки</button>
-  </nav>
-
-  <div class="modal-backdrop" id="itemModal">
-    <div class="modal">
-      <h3 id="itemModalTitle" style="margin-top:0">Материал</h3>
-      <input type="hidden" id="editItemId" />
-      <div class="form-group"><label>Название</label><input type="text" id="itemName" /></div>
-      <div class="row-2">
-        <div class="form-group"><label>Остаток</label><input type="number" id="itemQty" step="any" /></div>
-        <div class="form-group"><label>Мин. остаток</label><input type="number" id="itemMinQty" step="any" /></div>
-      </div>
-      <div class="toolbar" style="margin-bottom:0">
-        <button class="btn btn-outline" style="flex:1" onclick="closeModal('itemModal')">Отмена</button>
-        <button class="btn btn-primary" style="flex:1" onclick="saveItem()">Сохранить</button>
+        <button class="btn btn-success btn-sm" style="width:100%;margin-top:8px" onclick="exportOrdersToExcel()">⬇ Выгрузить в Excel</button>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">Оставьте поля пустыми, чтобы выгрузить все заказы.</div>
       </div>
     </div>
-  </div>
+    <div id="ordersList"></div>
+  </section>
 
-  <div class="modal-backdrop" id="orderModal">
-    <div class="modal">
-      <h3 id="orderModalTitle" style="margin-top:0">Новый заказ</h3>
-      <input type="hidden" id="editOrderId" />
-      <div class="row-2">
-        <div class="form-group"><label>Номер</label><input type="text" id="ordNumber" /></div>
-        <div class="form-group"><label>Заказчик</label><input type="text" id="ordClient" /></div>
-      </div>
-      <div class="form-group"><label>Изделие</label><input type="text" id="ordItem" placeholder="Визитки, буклеты" /></div>
-      <div class="row-2">
-        <div class="form-group">
-          <label>Формат</label>
-          <input type="text" id="ordFormat" placeholder="A4, 90x50" />
-        </div>
-        <div class="form-group">
-          <label>Цветность</label>
-          <select id="ordColor">
-            <option value="4+4">4+4</option>
-            <option value="4+0">4+0</option>
-            <option value="0+0">0+0</option>
-          </select>
-        </div>
-      </div>
-      <div class="form-group"><label>Материал</label><select id="ordMaterial" onchange="calcOrderSum()"></select></div>
-      <div class="row-2">
-        <div class="form-group"><label>Тираж</label><input type="number" id="ordQty" value="100" oninput="calcOrderSum()" /></div>
-        <div class="form-group"><label>Цена</label><input type="number" id="ordPrice" value="0" oninput="calcOrderSum()" /></div>
-      </div>
-      <div class="row-2">
-        <div class="form-group"><label>Сумма</label><input type="number" id="ordSum" readonly style="background: #f3f4f6; font-weight: bold;" /></div>
-        <div class="form-group"><label>Дата сдачи</label><input type="date" id="ordDueDate" /></div>
-      </div>
-      <div class="form-group">
-        <label>Расход бумаги (листов на весь тираж)</label>
-        <input type="number" id="ordSpentSheets" value="0" placeholder="0 - не списывать" />
-      </div>
-      <div class="form-group"><label>Комментарий</label><input type="text" id="ordComment" /></div>
-      <div class="toolbar" style="margin-bottom:0">
-        <button class="btn btn-outline" style="flex:1" onclick="closeModal('orderModal')">Отмена</button>
-        <button class="btn btn-primary" style="flex:1" onclick="saveOrder()">Сохранить</button>
+  <section id="tab-analytics" class="hidden">
+    <div class="filter-panel">
+      <h3 style="margin-top:0">Аналитика продаж</h3>
+      <div class="filter-row">
+        <div style="flex:1"><label style="font-size:12px;color:var(--muted)">С даты:</label><input type="date" id="anaStartDate" onchange="renderAnalytics()" /></div>
+        <div style="flex:1"><label style="font-size:12px;color:var(--muted)">По дату:</label><input type="date" id="anaEndDate" onchange="renderAnalytics()" /></div>
       </div>
     </div>
+    <div class="analytics-cards">
+      <div class="analytics-card"><h4>Всего заказов</h4><div class="value" id="anaTotalCount">0</div></div>
+      <div class="analytics-card income"><h4>Оплачено (Выручка)</h4><div class="value" id="anaTotalPaid">0 ₽</div></div>
+      <div class="analytics-card debt"><h4>Не оплачено (Долги)</h4><div class="value" id="anaTotalUnpaid">0 ₽</div></div>
+      <div class="analytics-card"><h4>Общий оборот</h4><div class="value" id="anaTotalSum">0 ₽</div></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0;font-size:16px">Выручка по менеджерам (оплаченные)</h3>
+      <div id="anaManagersList"></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h3 style="margin-top:0;font-size:16px">Оборот по менеджерам (оплаченные + неоплаченные)</h3>
+      <div id="anaManagersTotalList"></div>
+    </div>
+  </section>
+
+  <section id="tab-logs" class="hidden"><div class="card" id="logsList"></div></section>
+
+  <section id="tab-backup" class="hidden">
+    <div class="card">
+      <h3 style="margin-top:0">Сотрудники</h3>
+      <div class="row-2" style="margin-bottom:12px">
+        <input type="text" id="newStaffName" placeholder="Имя" />
+        <select id="newStaffRole">
+          <option value="Админ">Админ</option>
+          <option value="Руководство">Руководство</option>
+          <option value="Менеджер по продажам">Менеджер</option>
+          <option value="Производство">Производство</option>
+        </select>
+      </div>
+      <div class="row-2" style="margin-bottom:12px">
+        <input type="text" id="newStaffPassword" placeholder="Пароль (по умолч. 1234)" style="grid-column:span 2" />
+      </div>
+      <button class="btn btn-primary btn-sm" style="width:100%;margin-bottom:12px" onclick="addStaff()">Добавить сотрудника</button>
+      <div id="staffSettingsList"></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Связь с Google Таблицей</h3>
+      <div class="form-group"><label>URL веб-приложения Apps Script</label><input type="url" id="scriptUrlInput" placeholder="https://script.google.com/..." /></div>
+      <button class="btn btn-primary" onclick="saveSettings()">Сохранить настройки</button>
+    </div>
+  </section>
+</div>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" id="nav-stock" onclick="switchTab('stock')">Склад</button>
+  <button class="nav-btn" id="nav-orders" onclick="switchTab('orders')">Заказы</button>
+  <button class="nav-btn" id="nav-analytics" onclick="switchTab('analytics')">Аналитика</button>
+  <button class="nav-btn" id="nav-logs" onclick="switchTab('logs')">Журнал</button>
+  <button class="nav-btn" id="nav-backup" onclick="switchTab('backup')">Настройки</button>
+</nav>
+
+<div class="modal-backdrop" id="itemModal"><div class="modal">
+  <h3 id="itemModalTitle" style="margin-top:0">Материал</h3>
+  <input type="hidden" id="editItemId" />
+  <div class="form-group"><label>Название</label><input type="text" id="itemName" /></div>
+  <div class="row-2">
+    <div class="form-group"><label>Остаток</label><input type="number" id="itemQty" step="any" /></div>
+    <div class="form-group"><label>Мин. остаток</label><input type="number" id="itemMinQty" step="any" /></div>
   </div>
+  <div class="toolbar" style="margin-bottom:0">
+    <button class="btn btn-outline" style="flex:1" onclick="closeModal('itemModal')">Отмена</button>
+    <button class="btn btn-primary" style="flex:1" onclick="saveItem()">Сохранить</button>
+  </div>
+</div></div>
 
-  <script>
-    const STORAGE_KEY = 'print_warehouse_team_v19';
-    let state = loadState();
-    let nextOrderNum = 2200;
-    let isSaving = false;
+<div class="modal-backdrop" id="orderModal"><div class="modal">
+  <h3 id="orderModalTitle" style="margin-top:0">Новый заказ</h3>
+  <input type="hidden" id="editOrderId" />
+  <div class="row-2">
+    <div class="form-group"><label>Номер</label><input type="text" id="ordNumber" /></div>
+    <div class="form-group"><label>Заказчик</label><input type="text" id="ordClient" /></div>
+  </div>
+  <div class="form-group"><label>Изделие</label><input type="text" id="ordItem" placeholder="Визитки, буклеты" /></div>
+  <div class="row-2">
+    <div class="form-group"><label>Формат</label><input type="text" id="ordFormat" placeholder="A4, 90x50" /></div>
+    <div class="form-group"><label>Цветность</label><select id="ordColor"><option value="4+4">4+4</option><option value="4+0">4+0</option><option value="0+0">0+0</option></select></div>
+  </div>
+  <div class="form-group"><label>Материал</label><select id="ordMaterial" onchange="calcOrderSum()"></select></div>
+  <div class="row-2">
+    <div class="form-group"><label>Тираж</label><input type="number" id="ordQty" value="100" oninput="calcOrderSum()" /></div>
+    <div class="form-group"><label>Цена</label><input type="number" id="ordPrice" value="0" oninput="calcOrderSum()" /></div>
+  </div>
+  <div class="row-2">
+    <div class="form-group"><label>Сумма</label><input type="number" id="ordSum" readonly style="background:#f3f4f6;font-weight:bold" /></div>
+    <div class="form-group"><label>Дата сдачи</label><input type="date" id="ordDueDate" /></div>
+  </div>
+  <div class="form-group"><label>Расход бумаги (листов на весь тираж)</label><input type="number" id="ordSpentSheets" value="0" placeholder="0 - не списывать" /></div>
+  <div class="form-group"><label>Комментарий</label><input type="text" id="ordComment" /></div>
+  <div class="toolbar" style="margin-bottom:0">
+    <button class="btn btn-outline" style="flex:1" onclick="closeModal('orderModal')">Отмена</button>
+    <button class="btn btn-primary" style="flex:1" onclick="saveOrder()">Сохранить</button>
+  </div>
+</div></div>
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return { scriptUrl: '', isLoggedIn: false, staffList: [], activeStaff: '', items: [], orders: [], logs: [] };
-        const p = JSON.parse(raw);
-        return {
-          scriptUrl: p.scriptUrl || '',
-          isLoggedIn: p.isLoggedIn || false,
-          staffList: p.staffList || [],
-          activeStaff: p.activeStaff || '',
-          items: p.items || [],
-          orders: p.orders || [],
-          logs: p.logs || []
-        };
-      } catch { return { scriptUrl: '', isLoggedIn: false, staffList: [], activeStaff: '', items: [], orders: [], logs: [] }; }
-    }
+<script>
+const STORAGE_KEY = 'print_warehouse_team_v19';
+let state = loadState();
+let nextOrderNum = 2200;
+let isSaving = false;
 
-    function saveLocalState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); renderAll(); }
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { scriptUrl:'', isLoggedIn:false, staffList:[], activeStaff:'', items:[], orders:[], logs:[] };
+    const p = JSON.parse(raw);
+    return { scriptUrl:p.scriptUrl||'', isLoggedIn:p.isLoggedIn||false, staffList:p.staffList||[], activeStaff:p.activeStaff||'', items:p.items||[], orders:p.orders||[], logs:p.logs||[] };
+  } catch { return { scriptUrl:'', isLoggedIn:false, staffList:[], activeStaff:'', items:[], orders:[], logs:[] }; }
+}
+function saveLocalState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); renderAll(); }
 
-    function currentRole() {
-      const emp = state.staffList.find(s => s.name === state.activeStaff);
-      return emp ? emp.role : '';
-    }
-    function canCreateOrders() {
-      const r = currentRole();
-      return r === 'Админ' || r === 'Руководство' || r === 'Менеджер по продажам';
-    }
-    function canEditOrders() { return canCreateOrders(); }
-    function canDeleteOrders() { return canCreateOrders(); } // админ + руководство + менеджер
-    function canMarkPaid() { return canCreateOrders(); }
-    function canDeleteStock() { return currentRole() === 'Админ'; }
-    function canDeleteLogs() { return currentRole() === 'Админ'; }
-    function canDeleteStaff() { return currentRole() === 'Админ'; }
-    function isAdmin() { return currentRole() === 'Админ'; }
+function currentRole() {
+  const emp = state.staffList.find(s => s.name === state.activeStaff);
+  return emp ? emp.role : '';
+}
+function normRole(r) { return String(r||'').trim().toLowerCase(); }
+function isRoleAdmin() {
+  const r = normRole(currentRole());
+  return r === 'админ' || r === 'admin' || r === 'администратор';
+}
+function isRoleBossOrManager() {
+  const r = normRole(currentRole());
+  return r === 'руководство' || r === 'руководитель' || r === 'директор'
+      || r === 'менеджер по продажам' || r === 'менеджер';
+}
+function canCreateOrders() { return isRoleAdmin() || isRoleBossOrManager(); }
+function canEditOrders() { return canCreateOrders(); }
+function canDeleteOrders() { return canCreateOrders(); }
+function canMarkPaid() { return canCreateOrders(); }
+function canDeleteStock() { return isRoleAdmin(); }
+function canDeleteLogs() { return isRoleAdmin(); }
+function canDeleteStaff() { return isRoleAdmin(); }
+function isAdmin() { return isRoleAdmin(); }
 
-    document.addEventListener('DOMContentLoaded', () => {
-      const scriptUrlInput = document.getElementById('scriptUrlInput');
-      if (scriptUrlInput) scriptUrlInput.value = state.scriptUrl;
+document.addEventListener('DOMContentLoaded', () => {
+  const s = document.getElementById('scriptUrlInput');
+  if (s) s.value = state.scriptUrl;
+  if (!state.isLoggedIn || !state.activeStaff) showLoginScreen();
+  else { document.getElementById('loginScreen').style.display='none'; renderAll(); }
+});
 
-      if (!state.isLoggedIn || !state.activeStaff) {
-        showLoginScreen();
-      } else {
-        document.getElementById('loginScreen').style.display = 'none';
-        renderAll();
-      }
-    });
+function showLoginScreen() {
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('loginScriptUrl').value = state.scriptUrl || '';
+  const userSelect = document.getElementById('loginUserSelect');
+  if (!state.scriptUrl) { userSelect.innerHTML = '<option value="">-- Сначала укажите URL скрипта --</option>'; return; }
+  if (state.staffList.length > 0) fillLoginUsers(state.staffList);
+  else loadStaffForLogin();
+}
 
-    function showLoginScreen() {
-      document.getElementById('loginScreen').style.display = 'flex';
-      const urlInput = document.getElementById('loginScriptUrl');
-      const userSelect = document.getElementById('loginUserSelect');
-      urlInput.value = state.scriptUrl || '';
-
-      if (!state.scriptUrl) {
-        userSelect.innerHTML = '<option value="">-- Сначала укажите URL скрипта --</option>';
-        return;
-      }
-      if (state.staffList.length > 0) {
-        fillLoginUsers(state.staffList);
-      } else {
-        loadStaffForLogin();
-      }
-    }
-
-    async function loadStaffForLogin() {
-      if (!state.scriptUrl) return;
-      const errEl = document.getElementById('loginError');
-      const userSelect = document.getElementById('loginUserSelect');
-      errEl.style.display = 'none';
-      userSelect.innerHTML = '<option value="">Загрузка сотрудников...</option>';
-
-      try {
-        const res = await fetch(`${state.scriptUrl}?action=staff`);
-        const data = await res.json();
-
-        if (data.ok && Array.isArray(data.staffList)) {
-          state.staffList = data.staffList;
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          fillLoginUsers(data.staffList);
-          if (data.staffList.length === 0) {
-            errEl.style.display = 'block';
-            errEl.textContent = 'На сервере пока нет сотрудников. Добавьте их в лист «Сотрудники» таблицы.';
-          }
-        } else {
-          errEl.style.display = 'block';
-          errEl.textContent = data.error || 'Сервер вернул неожиданный ответ. Проверьте URL.';
-        }
-      } catch (e) {
-        userSelect.innerHTML = '<option value="">-- Не удалось загрузить --</option>';
-        errEl.style.display = 'block';
-        errEl.textContent = 'Ошибка сети: ' + e.message + '. Проверьте URL и доступ к развёртыванию (доступ «Все»).';
-      }
-    }
-
-    async function saveUrlAndLoadStaff() {
-      const url = document.getElementById('loginScriptUrl').value.trim();
-      const errEl = document.getElementById('loginError');
-
-      if (!url) {
-        errEl.style.display = 'block';
-        errEl.textContent = 'Введите URL веб-приложения Apps Script.';
-        return;
-      }
-      if (!/^https?:\/\//i.test(url)) {
-        errEl.style.display = 'block';
-        errEl.textContent = 'URL должен начинаться с https:// (или http://).';
-        return;
-      }
-
-      state.scriptUrl = url;
+async function loadStaffForLogin() {
+  if (!state.scriptUrl) return;
+  const errEl = document.getElementById('loginError');
+  const userSelect = document.getElementById('loginUserSelect');
+  errEl.style.display='none';
+  userSelect.innerHTML='<option value="">Загрузка сотрудников...</option>';
+  try {
+    const res = await fetch(`${state.scriptUrl}?action=staff`);
+    const data = await res.json();
+    if (data.ok && Array.isArray(data.staffList)) {
+      state.staffList = data.staffList;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      errEl.style.display = 'none';
-      await loadStaffForLogin();
-    }
-
-    function fillLoginUsers(staffList) {
-      const select = document.getElementById('loginUserSelect');
-      if (!staffList || !staffList.length) {
-        select.innerHTML = '<option value="">-- Нет сотрудников --</option>';
-        return;
+      fillLoginUsers(data.staffList);
+      if (data.staffList.length === 0) {
+        errEl.style.display='block';
+        errEl.textContent='На сервере пока нет сотрудников. Добавьте их в лист «Сотрудники» таблицы.';
       }
-      select.innerHTML = '<option value="">-- Выберите себя --</option>' +
-        staffList.map(s => `<option value="${escapeAttr(s.name)}">${escapeHtml(s.name)}</option>`).join('');
+    } else {
+      errEl.style.display='block';
+      errEl.textContent = data.error || 'Сервер вернул неожиданный ответ. Проверьте URL.';
     }
+  } catch (e) {
+    userSelect.innerHTML='<option value="">-- Не удалось загрузить --</option>';
+    errEl.style.display='block';
+    errEl.textContent='Ошибка сети: '+e.message+'. Проверьте URL и доступ к развёртыванию (доступ «Все»).';
+  }
+}
 
-    async function doLogin() {
-      const name = document.getElementById('loginUserSelect').value;
-      const pass = document.getElementById('loginPassword').value;
-      const errEl = document.getElementById('loginError');
-      const btn = document.getElementById('loginSubmitBtn');
+async function saveUrlAndLoadStaff() {
+  const url = document.getElementById('loginScriptUrl').value.trim();
+  const errEl = document.getElementById('loginError');
+  if (!url) { errEl.style.display='block'; errEl.textContent='Введите URL веб-приложения Apps Script.'; return; }
+  if (!/^https?:\/\//i.test(url)) { errEl.style.display='block'; errEl.textContent='URL должен начинаться с https:// (или http://).'; return; }
+  state.scriptUrl = url;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  errEl.style.display='none';
+  await loadStaffForLogin();
+}
 
-      if (!name || !pass) {
-        errEl.style.display = 'block';
-        errEl.textContent = 'Выберите имя и введите пароль';
-        return;
-      }
-      if (!state.scriptUrl) {
-        errEl.style.display = 'block';
-        errEl.textContent = 'Сначала укажите URL скрипта и нажмите «Сохранить URL и загрузить сотрудников».';
-        return;
-      }
+function fillLoginUsers(staffList) {
+  const select = document.getElementById('loginUserSelect');
+  if (!staffList || !staffList.length) { select.innerHTML='<option value="">-- Нет сотрудников --</option>'; return; }
+  select.innerHTML = '<option value="">-- Выберите себя --</option>' +
+    staffList.map(s => `<option value="${escapeAttr(s.name)}">${escapeHtml(s.name)}</option>`).join('');
+}
 
-      btn.disabled = true; btn.textContent = 'Проверка...';
-      errEl.style.display = 'none';
-
-      try {
-        const res = await fetch(`${state.scriptUrl}?action=login&name=${encodeURIComponent(name)}&pass=${encodeURIComponent(pass)}`);
-        const data = await res.json();
-
-        if (data.ok) {
-          state.isLoggedIn = true;
-          state.activeStaff = name;
-          saveLocalState();
-          document.getElementById('loginScreen').style.display = 'none';
-          syncFromSheet();
-        } else {
-          errEl.style.display = 'block';
-          errEl.textContent = data.error || 'Неверный пароль';
-        }
-      } catch (err) {
-        errEl.style.display = 'block';
-        errEl.textContent = 'Ошибка сети: ' + err.message;
-      } finally {
-        btn.disabled = false; btn.textContent = 'Войти';
-      }
-    }
-
-    function logout() {
-      if (confirm('Выйти из системы?')) {
-        state.isLoggedIn = false;
-        state.activeStaff = '';
-        saveLocalState();
-        location.reload();
-      }
-    }
-
-    window.addEventListener('load', () => {
-      setTimeout(() => {
-        const preloader = document.getElementById('preloader');
-        if (preloader) preloader.classList.add('hidden');
-      }, 3000);
-    });
-
-    function switchTab(tab) {
-      ['stock', 'orders', 'analytics', 'logs', 'backup'].forEach(t => {
-        const el = document.getElementById(`tab-${t}`);
-        if (el) el.classList.toggle('hidden', t !== tab);
-        const nav = document.getElementById(`nav-${t}`);
-        if (nav) nav.classList.toggle('active', t === tab);
-      });
-      renderAll();
-    }
-
-    function renderStaffUI() {
-      const displayEl = document.getElementById('activeStaffDisplay');
-      const roleEl = document.getElementById('activeStaffRole');
-      const emp = state.staffList.find(s => s.name === state.activeStaff);
-      if (displayEl) displayEl.textContent = emp ? emp.name : (state.activeStaff || '—');
-      if (roleEl) roleEl.textContent = emp ? emp.role : '';
-
-      const staffListEl = document.getElementById('staffSettingsList');
-      if (staffListEl) {
-        const allowDel = canDeleteStaff();
-        staffListEl.innerHTML = state.staffList.map((s, i) => `
-          <div class="staff-list-item"><div><strong>${escapeHtml(s.name)}</strong><span class="staff-role-tag">${escapeHtml(s.role)}</span></div>
-          ${allowDel ? `<button class="btn btn-sm btn-danger" onclick="removeStaff(${i})">Удалить</button>` : ''}</div>`).join('');
-      }
-      updatePermissions();
-    }
-
-    function updatePermissions() {
-      const btnAddOrder = document.getElementById('btnAddOrder');
-      if (btnAddOrder) btnAddOrder.style.display = canCreateOrders() ? 'block' : 'none';
-    }
-
-    async function addStaff() {
-      const name = document.getElementById('newStaffName').value.trim();
-      const role = document.getElementById('newStaffRole').value;
-      const password = document.getElementById('newStaffPassword').value.trim() || '1234';
-
-      if (!name) return alert('Введите имя');
-      if (state.staffList.find(s => s.name === name)) return alert('Такое имя уже есть.');
-
-      state.staffList.push({ name, role, password });
-      document.getElementById('newStaffName').value = '';
-      document.getElementById('newStaffPassword').value = '';
-
+async function doLogin() {
+  const name = document.getElementById('loginUserSelect').value;
+  const pass = document.getElementById('loginPassword').value;
+  const errEl = document.getElementById('loginError');
+  const btn = document.getElementById('loginSubmitBtn');
+  if (!name || !pass) { errEl.style.display='block'; errEl.textContent='Выберите имя и введите пароль'; return; }
+  if (!state.scriptUrl) { errEl.style.display='block'; errEl.textContent='Сначала укажите URL скрипта.'; return; }
+  btn.disabled = true; btn.textContent='Проверка...';
+  errEl.style.display='none';
+  try {
+    const res = await fetch(`${state.scriptUrl}?action=login&name=${encodeURIComponent(name)}&pass=${encodeURIComponent(pass)}`);
+    const data = await res.json();
+    if (data.ok) {
+      state.isLoggedIn = true;
+      state.activeStaff = name;
       saveLocalState();
-      await postToSheet({ type: 'syncStaff', staffList: state.staffList });
+      document.getElementById('loginScreen').style.display='none';
+      syncFromSheet();
+    } else {
+      errEl.style.display='block';
+      errEl.textContent = data.error || 'Неверный пароль';
     }
+  } catch (err) {
+    errEl.style.display='block';
+    errEl.textContent = 'Ошибка сети: '+err.message;
+  } finally {
+    btn.disabled = false; btn.textContent='Войти';
+  }
+}
 
-    async function removeStaff(index) {
-      if (!canDeleteStaff()) return alert('Удалять сотрудников может только Админ.');
-      if (confirm('Удалить?')) {
-        state.staffList.splice(index, 1);
-        saveLocalState();
-        await postToSheet({ type: 'syncStaff', staffList: state.staffList });
-      }
+function logout() {
+  if (confirm('Выйти из системы?')) {
+    state.isLoggedIn = false;
+    state.activeStaff = '';
+    saveLocalState();
+    location.reload();
+  }
+}
+
+window.addEventListener('load', () => {
+  setTimeout(() => { const p = document.getElementById('preloader'); if (p) p.classList.add('hidden'); }, 3000);
+});
+
+function switchTab(tab) {
+  ['stock','orders','analytics','logs','backup'].forEach(t => {
+    const el = document.getElementById(`tab-${t}`); if (el) el.classList.toggle('hidden', t !== tab);
+    const nav = document.getElementById(`nav-${t}`); if (nav) nav.classList.toggle('active', t === tab);
+  });
+  renderAll();
+}
+
+function renderStaffUI() {
+  const emp = state.staffList.find(s => s.name === state.activeStaff);
+  const displayEl = document.getElementById('activeStaffDisplay');
+  const roleEl = document.getElementById('activeStaffRole');
+  if (displayEl) displayEl.textContent = emp ? emp.name : (state.activeStaff || '—');
+  if (roleEl) {
+    const raw = emp ? emp.role : '';
+    roleEl.textContent = raw ? '«'+raw+'»' : '—';
+    roleEl.title = 'Роль: '+JSON.stringify(raw);
+  }
+  const staffListEl = document.getElementById('staffSettingsList');
+  if (staffListEl) {
+    const allowDel = canDeleteStaff();
+    staffListEl.innerHTML = state.staffList.map((s, i) => `
+      <div class="staff-list-item"><div><strong>${escapeHtml(s.name)}</strong><span class="staff-role-tag">${escapeHtml(s.role)}</span></div>
+      ${allowDel ? `<button class="btn btn-sm btn-danger" onclick="removeStaff(${i})">Удалить</button>` : ''}</div>`).join('');
+  }
+  updatePermissions();
+}
+
+function updatePermissions() {
+  const btn = document.getElementById('btnAddOrder');
+  if (btn) btn.style.display = canCreateOrders() ? 'block' : 'none';
+}
+
+async function addStaff() {
+  const name = document.getElementById('newStaffName').value.trim();
+  const role = document.getElementById('newStaffRole').value;
+  const password = document.getElementById('newStaffPassword').value.trim() || '1234';
+  if (!name) return alert('Введите имя');
+  if (state.staffList.find(s => s.name === name)) return alert('Такое имя уже есть.');
+  state.staffList.push({ name, role, password });
+  document.getElementById('newStaffName').value='';
+  document.getElementById('newStaffPassword').value='';
+  saveLocalState();
+  await postToSheet({ type:'syncStaff', staffList: state.staffList });
+}
+
+async function removeStaff(index) {
+  if (!canDeleteStaff()) return alert('Удалять сотрудников может только Админ.');
+  if (confirm('Удалить?')) {
+    state.staffList.splice(index, 1);
+    saveLocalState();
+    await postToSheet({ type:'syncStaff', staffList: state.staffList });
+  }
+}
+
+function renderAll() {
+  if (!state.isLoggedIn) return;
+  renderStaffUI();
+  try {
+    console.log('[CRM] activeStaff:', state.activeStaff);
+    console.log('[CRM] staffList:', state.staffList);
+    console.log('[CRM] Роль определена как:', JSON.stringify(currentRole()), '→ norm:', JSON.stringify(normRole(currentRole())));
+    console.log('[CRM] isAdmin:', isAdmin(), '| canCreateOrders:', canCreateOrders(), '| canDeleteOrders:', canDeleteOrders(), '| canDeleteStock:', canDeleteStock(), '| canDeleteLogs:', canDeleteLogs(), '| canDeleteStaff:', canDeleteStaff());
+  } catch(e) {}
+  const s = document.getElementById('scriptUrlInput');
+  if (s) s.value = state.scriptUrl;
+  const summary = document.getElementById('headerSummary');
+  if (summary) summary.textContent = `Заказов: ${state.orders.length} · Склад: ${state.items.length}`;
+  renderStock(); renderOrders(); renderAnalytics(); renderLogs();
+}
+
+function renderStock() {
+  const q = document.getElementById('searchInput')?.value.toLowerCase() || '';
+  const filtered = state.items.filter(item => !q || item.name.toLowerCase().includes(q));
+  const listEl = document.getElementById('stockList');
+  if (!listEl) return;
+  const allowDel = canDeleteStock();
+  listEl.innerHTML = !filtered.length ? `<div class="empty">Нет материалов.</div>` : filtered.map(item => {
+    const isLow = Number(item.qty) <= Number(item.minQty);
+    return `<div class="card ${isLow ? 'low-stock' : ''}">
+      <div class="item-top"><h3 class="item-title">${escapeHtml(item.name)}</h3><span class="badge ${isLow?'badge-low':''}">${isLow?'МАЛО':'ОК'}</span></div>
+      <div class="stock-box"><div class="stock-main">${item.qty} лист.</div><div class="stock-sub">Мин: ${item.minQty}</div></div>
+      <div class="card-actions" style="grid-template-columns:${allowDel?'1fr 1fr':'1fr'}">
+        <button class="btn btn-outline" onclick="openItemModal('${item.id}')">Изменить</button>
+        ${allowDel ? `<button class="btn btn-outline" style="color:var(--danger);border-color:#fca5a5" onclick="deleteStockItem('${item.id}')">Удалить</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function deleteStockItem(id) {
+  if (!canDeleteStock()) return alert('Удалять позиции склада может только Админ.');
+  const item = state.items.find(x => x.id === id);
+  if (!item) return;
+  if (!confirm(`Удалить материал «${item.name}»?`)) return;
+  state.items = state.items.filter(x => x.id !== id);
+  saveLocalState();
+  await postToSheet({ type:'deleteStockItem', itemId:id });
+}
+
+function formatDateTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  const pad = n => String(n).padStart(2,'0');
+  return `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function renderOrders() {
+  const listEl = document.getElementById('ordersList');
+  if (!listEl) return;
+  const q = document.getElementById('ordSearch')?.value.toLowerCase() || '';
+  const stFilter = document.getElementById('ordFilterStatus')?.value || 'ALL';
+  const dateFilter = document.getElementById('ordFilterDate')?.value || 'ALL';
+  const today = new Date(); today.setHours(0,0,0,0);
+  const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate()+1);
+  let filtered = state.orders.filter(o => {
+    const matchQ = !q || o.number.toLowerCase().includes(q) || o.client.toLowerCase().includes(q) || o.item.toLowerCase().includes(q);
+    const matchSt = stFilter === 'ALL' || o.status === stFilter;
+    let matchDate = true;
+    if (dateFilter !== 'ALL' && o.dueDate) {
+      const due = new Date(o.dueDate); due.setHours(0,0,0,0);
+      if (dateFilter === 'today') matchDate = due.getTime() === today.getTime();
+      if (dateFilter === 'tomorrow') matchDate = due.getTime() === tomorrow.getTime();
+      if (dateFilter === 'overdue') matchDate = due < today && o.status !== 'ready' && o.status !== 'issued';
+    } else if (dateFilter !== 'ALL' && !o.dueDate) { matchDate = false; }
+    return matchQ && matchSt && matchDate;
+  });
+  if (!filtered.length) return listEl.innerHTML = `<div class="empty">Ничего не найдено.</div>`;
+  const allowDelete = canDeleteOrders();
+  const allowEdit = canEditOrders();
+  const allowPaid = canMarkPaid();
+  listEl.innerHTML = filtered.map(order => {
+    let statusClass='st-new', statusText='Согласование';
+    if (order.status === 'in_queue') { statusClass='st-queue'; statusText='В работу'; }
+    if (order.status === 'in_work') { statusClass='st-inwork'; statusText='В печати'; }
+    if (order.status === 'post') { statusClass='st-post'; statusText='Постобработка'; }
+    if (order.status === 'ready') { statusClass='st-ready'; statusText='Готов'; }
+    if (order.status === 'issued') { statusClass='st-issued'; statusText='Отдан'; }
+    if (order.status === 'stop') { statusClass='st-stop'; statusText='СТОП'; }
+    const material = state.items.find(i => i.id === order.materialId);
+    let dueDateHtml = '';
+    if (order.dueDate) {
+      const due = new Date(order.dueDate);
+      const isOverdue = due < today && order.status !== 'ready' && order.status !== 'issued';
+      dueDateHtml = `<div class="due-date" style="${isOverdue?'':'color:var(--muted);font-weight:normal'}">Сдать: ${due.toLocaleDateString('ru-RU')}</div>`;
     }
+    const createdHtml = order.date ? `<div class="created-at">Заведён: ${formatDateTime(order.date)}</div>` : '';
+    let actionBtn = '';
+    if (order.status === 'new') actionBtn = `<button class="btn btn-primary" onclick="changeOrderStatus('${order.id}','in_queue')">В работу</button>`;
+    if (order.status === 'in_queue') actionBtn = `<button class="btn btn-primary" onclick="changeOrderStatus('${order.id}','in_work')">В печать</button>`;
+    if (order.status === 'in_work') actionBtn = `<button class="btn btn-warning" onclick="changeOrderStatus('${order.id}','post')">Постобработка</button>`;
+    if (order.status === 'post') actionBtn = `<button class="btn btn-success" onclick="changeOrderStatus('${order.id}','ready')">Готово</button>`;
+    if (order.status === 'ready') actionBtn = `<button class="btn btn-success" onclick="changeOrderStatus('${order.id}','issued')">ВЫДАН</button>`;
+    if (order.status === 'issued') actionBtn = `<button class="btn btn-outline" onclick="changeOrderStatus('${order.id}','ready')">Вернуть</button>`;
+    const paperHtml = (order.spentSheets > 0) ? `<div class="paper-usage">Расход бумаги: ${order.spentSheets} лист.${order.paperDeducted?' (списано)':''}</div>` : '';
+    const editBtn = allowEdit ? `<button class="btn btn-outline" onclick="openOrderModal('${order.id}')">Изменить</button>` : '';
+    const deleteBtn = allowDelete ? `<button class="btn btn-outline" style="color:var(--danger);border-color:#fca5a5" onclick="deleteOrder('${order.id}')">Удалить</button>` : '';
+    const paidControl = allowPaid
+      ? `<button class="btn btn-sm ${order.isPaid?'btn-success':'btn-outline'}" onclick="togglePaid('${order.id}')">${order.isPaid?'✓ Оплачен':'Не оплачен'}</button>`
+      : `<span class="paid-readonly ${order.isPaid?'yes':'no'}">${order.isPaid?'✓ Оплачен':'Не оплачен'}</span>`;
+    return `<div class="card ${order.isPaid?'paid':''} ${order.status==='stop'?'stopped':''}">
+      <div class="item-top">
+        <div>
+          <div class="item-meta">№ ${escapeHtml(order.number)} · ${escapeHtml(order.client)}</div>
+          <h3 class="item-title">${escapeHtml(order.item)} (${order.qty} шт)</h3>
+          <div class="order-details">Формат: <strong>${escapeHtml(order.format||'не указан')}</strong> · Цветность: <strong>${escapeHtml(order.color||'не указана')}</strong><br>Материал: ${escapeHtml(material?material.name:'Не указан')}</div>
+          ${paperHtml}${dueDateHtml}${createdHtml}
+          <div class="manager-name">Менеджер: ${escapeHtml(order.staff||'Не указан')}</div>
+        </div>
+        <span class="status-badge ${statusClass}">${statusText}</span>
+      </div>
+      <div class="stock-box" style="margin-top:10px">
+        <div class="stock-main">${order.sum} ₽</div>
+        ${paidControl}
+      </div>
+      ${order.comment ? `<div class="order-comment">${escapeHtml(order.comment)}</div>` : ''}
+      <div class="card-actions" style="grid-template-columns:repeat(auto-fit,minmax(90px,1fr))">
+        ${actionBtn}
+        ${order.status !== 'stop' && order.status !== 'issued' ? `<button class="btn btn-danger" onclick="changeOrderStatus('${order.id}','stop')">Стоп</button>` : ''}
+        ${order.status === 'stop' ? `<button class="btn btn-warning" onclick="resumeOrder('${order.id}')">Возобновить</button>` : ''}
+        ${editBtn}${deleteBtn}
+      </div>
+    </div>`;
+  }).join('');
+}
 
-    function renderAll() {
-      if (!state.isLoggedIn) return;
-      renderStaffUI();
+function renderAnalytics() {
+  const startEl = document.getElementById('anaStartDate');
+  const endEl = document.getElementById('anaEndDate');
+  if (!startEl.value) { const d = new Date(); d.setDate(1); startEl.value = d.toISOString().split('T')[0]; }
+  if (!endEl.value) endEl.value = new Date().toISOString().split('T')[0];
+  const startDate = new Date(startEl.value); startDate.setHours(0,0,0,0);
+  const endDate = new Date(endEl.value); endDate.setHours(23,59,59,999);
+  const filtered = state.orders.filter(o => { const d = new Date(o.date); return d >= startDate && d <= endDate; });
+  let totalCount = filtered.length, totalSum = 0, totalPaid = 0, totalUnpaid = 0;
+  const managersPaid = {}, managersTotal = {};
+  filtered.forEach(o => {
+    const s = Number(o.sum)||0; totalSum += s;
+    if (o.isPaid) totalPaid += s; else totalUnpaid += s;
+    const m = o.staff || 'Не указан';
+    managersTotal[m] = (managersTotal[m]||0)+s;
+    if (o.isPaid) managersPaid[m] = (managersPaid[m]||0)+s;
+  });
+  document.getElementById('anaTotalCount').textContent = totalCount;
+  document.getElementById('anaTotalSum').textContent = totalSum.toLocaleString('ru-RU')+' ₽';
+  document.getElementById('anaTotalPaid').textContent = totalPaid.toLocaleString('ru-RU')+' ₽';
+  document.getElementById('anaTotalUnpaid').textContent = totalUnpaid.toLocaleString('ru-RU')+' ₽';
+  const manList = document.getElementById('anaManagersList');
+  const sortedPaid = Object.entries(managersPaid).sort((a,b)=>b[1]-a[1]);
+  manList.innerHTML = sortedPaid.length === 0
+    ? '<div class="empty">Нет оплаченных заказов за этот период.</div>'
+    : sortedPaid.map(([n,s]) => `<div class="manager-stat-row"><span>${escapeHtml(n)}</span><strong>${s.toLocaleString('ru-RU')} ₽</strong></div>`).join('');
+  const manTotalList = document.getElementById('anaManagersTotalList');
+  const sortedTotal = Object.entries(managersTotal).sort((a,b)=>b[1]-a[1]);
+  manTotalList.innerHTML = sortedTotal.length === 0
+    ? '<div class="empty">Нет заказов за этот период.</div>'
+    : sortedTotal.map(([n,s]) => `<div class="manager-stat-row"><span>${escapeHtml(n)}</span><strong>${s.toLocaleString('ru-RU')} ₽</strong></div>`).join('');
+}
 
-      const scriptUrlInput = document.getElementById('scriptUrlInput');
-      if (scriptUrlInput) scriptUrlInput.value = state.scriptUrl;
-
-      const summary = document.getElementById('headerSummary');
-      if (summary) summary.textContent = `Заказов: ${state.orders.length} · Склад: ${state.items.length}`;
-
-      renderStock();
-      renderOrders();
-      renderAnalytics();
-      renderLogs();
-    }
-
-    function renderStock() {
-      const q = document.getElementById('searchInput')?.value.toLowerCase() || '';
-      const filtered = state.items.filter(item => !q || item.name.toLowerCase().includes(q));
-      const listEl = document.getElementById('stockList');
-      if (!listEl) return;
-
-      const allowDel = canDeleteStock();
-
-      listEl.innerHTML = !filtered.length ? `<div class="empty">Нет материалов.</div>` : filtered.map(item => {
-        const isLow = Number(item.qty) <= Number(item.minQty);
-        return `<div class="card ${isLow ? 'low-stock' : ''}">
-          <div class="item-top"><h3 class="item-title">${escapeHtml(item.name)}</h3><span class="badge ${isLow ? 'badge-low' : ''}">${isLow ? 'МАЛО' : 'ОК'}</span></div>
-          <div class="stock-box"><div class="stock-main">${item.qty} лист.</div><div class="stock-sub">Мин: ${item.minQty}</div></div>
-          <div class="card-actions" style="grid-template-columns: ${allowDel ? '1fr 1fr' : '1fr'};">
-            <button class="btn btn-outline" onclick="openItemModal('${item.id}')">Изменить</button>
-            ${allowDel ? `<button class="btn btn-outline" style="color:var(--danger); border-color:#fca5a5;" onclick="deleteStockItem('${item.id}')">Удалить</button>` : ''}
+function renderLogs() {
+  const el = document.getElementById('logsList');
+  if (!el) return;
+  if (!state.logs.length) return el.innerHTML = `<div class="empty">Журнал пуст.</div>`;
+  const allowDel = canDeleteLogs();
+  el.innerHTML = state.logs.slice(0,50).map(l => `
+    <div class="log-item">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+        <div style="flex:1;min-width:0">
+          <div style="word-break:break-word;overflow-wrap:anywhere"><strong>${escapeHtml(l.itemName)}</strong></div>
+          <div style="font-size:12px;color:var(--muted);margin-top:4px;word-break:break-word;overflow-wrap:anywhere">
+            ${new Date(l.date).toLocaleString('ru-RU')} · <strong>${escapeHtml(l.staff||'')}</strong> ${l.note?' · '+escapeHtml(l.note):''}
           </div>
-        </div>`;
-      }).join('');
-    }
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+          <span class="${l.delta>=0?'log-plus':'log-minus'}">${l.delta>=0?'+':''}${l.delta}</span>
+          ${allowDel ? `<button class="btn btn-sm btn-outline" style="color:var(--danger);border-color:#fca5a5" onclick="deleteLog('${l.id}')">✕</button>` : ''}
+        </div>
+      </div>
+    </div>`).join('');
+}
 
-    async function deleteStockItem(id) {
-      if (!canDeleteStock()) return alert('Удалять позиции склада может только Админ.');
-      const item = state.items.find(x => x.id === id);
-      if (!item) return;
-      if (!confirm(`Удалить материал «${item.name}»?`)) return;
-      state.items = state.items.filter(x => x.id !== id);
+async function deleteLog(id) {
+  if (!canDeleteLogs()) return alert('Удалять записи журнала может только Админ.');
+  if (!confirm('Удалить эту запись из журнала? Остаток на складе не изменится.')) return;
+  state.logs = state.logs.filter(l => l.id !== id);
+  saveLocalState();
+  await postToSheet({ type:'deleteLog', logId:id });
+}
+
+function openOrderModal(id) {
+  const editId = id || '';
+  const isEdit = !!editId;
+  if (isEdit && !canEditOrders()) return alert('У вас нет прав на редактирование заказов.');
+  if (!isEdit && !canCreateOrders()) return alert('У вас нет прав на создание заказов.');
+  const order = isEdit ? state.orders.find(o => o.id === editId) : null;
+  if (isEdit && !order) return alert('Заказ не найден.');
+  document.getElementById('editOrderId').value = editId;
+  document.getElementById('orderModalTitle').textContent = isEdit ? 'Редактировать заказ' : 'Новый заказ';
+  document.getElementById('ordNumber').value = isEdit ? order.number : ++nextOrderNum;
+  document.getElementById('ordClient').value = isEdit ? order.client : '';
+  document.getElementById('ordItem').value = isEdit ? order.item : '';
+  document.getElementById('ordFormat').value = isEdit ? (order.format||'') : '';
+  document.getElementById('ordColor').value = isEdit ? (order.color||'4+4') : '4+4';
+  document.getElementById('ordQty').value = isEdit ? order.qty : 100;
+  document.getElementById('ordPrice').value = isEdit ? order.price : 0;
+  document.getElementById('ordSum').value = isEdit ? order.sum : 0;
+  document.getElementById('ordSpentSheets').value = isEdit ? (order.spentSheets||0) : 0;
+  document.getElementById('ordComment').value = isEdit ? (order.comment||'') : '';
+  document.getElementById('ordDueDate').value = isEdit ? (order.dueDate||'') : new Date().toISOString().split('T')[0];
+  const ms = document.getElementById('ordMaterial');
+  ms.innerHTML = '<option value="">-- Без материала --</option>' + state.items.map(i => `<option value="${i.id}">${escapeHtml(i.name)} (${i.qty})</option>`).join('');
+  if (isEdit) ms.value = order.materialId || '';
+  document.getElementById('orderModal').classList.add('open');
+}
+
+function calcOrderSum() {
+  document.getElementById('ordSum').value = (Number(document.getElementById('ordQty').value)||0) * (Number(document.getElementById('ordPrice').value)||0);
+}
+
+async function saveOrder() {
+  const editId = document.getElementById('editOrderId').value;
+  const isEdit = !!editId;
+  if (isEdit && !canEditOrders()) return alert('У вас нет прав на редактирование заказов.');
+  if (!isEdit && !canCreateOrders()) return alert('У вас нет прав на создание заказов.');
+  const fields = {
+    number: document.getElementById('ordNumber').value,
+    client: document.getElementById('ordClient').value.trim(),
+    item: document.getElementById('ordItem').value.trim(),
+    format: document.getElementById('ordFormat').value.trim(),
+    color: document.getElementById('ordColor').value,
+    materialId: document.getElementById('ordMaterial').value,
+    qty: Number(document.getElementById('ordQty').value),
+    price: Number(document.getElementById('ordPrice').value),
+    sum: Number(document.getElementById('ordSum').value),
+    spentSheets: Number(document.getElementById('ordSpentSheets').value)||0,
+    comment: document.getElementById('ordComment').value.trim(),
+    dueDate: document.getElementById('ordDueDate').value
+  };
+  if (!fields.client || !fields.item) return alert('Заполните заказчика и изделие.');
+  if (isEdit) {
+    const order = state.orders.find(o => o.id === editId);
+    if (!order) return alert('Заказ не найден.');
+    Object.assign(order, fields);
+    closeModal('orderModal'); saveLocalState();
+    await postToSheet({ type:'updateOrder', order });
+  } else {
+    const order = {
+      id: String(Date.now()), date: new Date().toISOString(), staff: state.activeStaff,
+      status: 'new', isPaid: false, prevStatus: '', paperDeducted: false, ...fields
+    };
+    state.orders.unshift(order);
+    closeModal('orderModal'); saveLocalState();
+    await postToSheet({ type:'saveOrder', order });
+  }
+}
+
+async function deleteOrder(id) {
+  if (!canDeleteOrders()) return alert('У вас нет прав на удаление заказов.');
+  const order = state.orders.find(o => o.id === id);
+  if (!order) return;
+  if (!confirm(`Удалить заказ №${order.number} (${order.client})?\nЭто действие необратимо.`)) return;
+  state.orders = state.orders.filter(o => o.id !== id);
+  saveLocalState();
+  await postToSheet({ type:'deleteOrder', orderId:id });
+}
+
+async function togglePaid(id) {
+  if (!canMarkPaid()) return alert('У вас нет прав изменять статус оплаты.');
+  const order = state.orders.find(o => o.id === id);
+  if (order) {
+    order.isPaid = !order.isPaid;
+    saveLocalState();
+    await postToSheet({ type:'updateOrderStatus', orderId:order.id, status:order.status, isPaid:order.isPaid, prevStatus:order.prevStatus||'', paperDeducted:!!order.paperDeducted });
+  }
+}
+
+async function changeOrderStatus(id, newStatus) {
+  const order = state.orders.find(o => o.id === id);
+  if (!order) return;
+  if (newStatus === 'in_work' && order.status === 'in_queue' && order.materialId && !order.paperDeducted) {
+    const material = state.items.find(i => i.id === order.materialId);
+    const spend = Number(order.spentSheets)||0;
+    if (material && spend > 0) {
+      if (material.qty < spend && !confirm(`На складе ${material.qty} лист., а нужно списать ${spend}. Продолжить?`)) return;
+      material.qty = Math.max(0, material.qty - spend);
+      const logEntry = { id:String(Date.now()), date:new Date().toISOString(), staff:state.activeStaff, itemName:material.name, delta:-spend, note:`Заказ №${order.number}` };
+      state.logs.unshift(logEntry);
+      await postToSheet({ type:'updateStock', itemId:material.id, newQty:material.qty });
+      await postToSheet({ type:'addLog', log:logEntry });
+      order.paperDeducted = true;
+    }
+  }
+  if (newStatus === 'stop' && order.status !== 'stop') order.prevStatus = order.status;
+  order.status = newStatus;
+  saveLocalState();
+  await postToSheet({ type:'updateOrderStatus', orderId:order.id, status:order.status, isPaid:order.isPaid, prevStatus:order.prevStatus||'', paperDeducted:!!order.paperDeducted });
+}
+
+async function resumeOrder(id) {
+  const order = state.orders.find(o => o.id === id);
+  if (!order || order.status !== 'stop') return;
+  const target = order.prevStatus || 'new';
+  order.status = target;
+  order.prevStatus = '';
+  saveLocalState();
+  await postToSheet({ type:'updateOrderStatus', orderId:order.id, status:order.status, isPaid:order.isPaid, prevStatus:'', paperDeducted:!!order.paperDeducted });
+}
+
+function openItemModal(id) {
+  if (id) {
+    const item = state.items.find(x => x.id === id);
+    document.getElementById('editItemId').value = item.id;
+    document.getElementById('itemName').value = item.name;
+    document.getElementById('itemQty').value = item.qty;
+    document.getElementById('itemMinQty').value = item.minQty;
+  } else {
+    document.getElementById('editItemId').value = '';
+    document.getElementById('itemName').value = '';
+    document.getElementById('itemQty').value = '';
+    document.getElementById('itemMinQty').value = '';
+  }
+  document.getElementById('itemModal').classList.add('open');
+}
+
+async function saveItem() {
+  const id = document.getElementById('editItemId').value;
+  const isNew = !id;
+  const itemObj = { id: id || String(Date.now()), name: document.getElementById('itemName').value.trim(), qty:Number(document.getElementById('itemQty').value), minQty:Number(document.getElementById('itemMinQty').value) };
+  if (!itemObj.name) return alert('Введите название');
+  if (isNew) state.items.unshift(itemObj);
+  else { const idx = state.items.findIndex(x => x.id === id); if (idx !== -1) state.items[idx] = itemObj; }
+  closeModal('itemModal'); saveLocalState();
+  await postToSheet({ type:'saveItem', item:itemObj, isNew });
+}
+
+function saveSettings() {
+  state.scriptUrl = document.getElementById('scriptUrlInput').value.trim();
+  saveLocalState();
+  alert('Сохранено. Страница перезагрузится для входа.');
+  location.reload();
+}
+
+async function postToSheet(payload) {
+  if (!state.scriptUrl) return alert('ОШИБКА: Не указан URL в настройках!');
+  isSaving = true;
+  try {
+    await fetch(state.scriptUrl, { method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(payload) });
+  } catch (err) { alert('ОШИБКА СЕТИ: '+err.message); }
+  finally { setTimeout(() => { isSaving = false; }, 2500); }
+}
+
+async function syncFromSheet() {
+  if (!state.scriptUrl) return alert('Укажите URL скрипта.');
+  if (isSaving) return alert('Подождите пару секунд. Данные еще сохраняются в Google Таблицу.');
+  const btn = document.getElementById('syncBtn'); btn.disabled = true; btn.textContent = 'Загрузка...';
+  try {
+    const res = await fetch(`${state.scriptUrl}?action=sync`);
+    const data = await res.json();
+    if (data.ok) {
+      state.items = data.items;
+      state.orders = data.orders.reverse().map(o => {
+        if (!o.prevStatus) o.prevStatus = '';
+        if (!o.paperDeducted && o.spentSheets > 0 && ['stop','in_work','post','ready','issued'].indexOf(o.status) !== -1) o.paperDeducted = true;
+        return o;
+      });
+      state.logs = data.logs.reverse();
+      if (data.staffList && data.staffList.length > 0) {
+        state.staffList = data.staffList;
+        if (!state.staffList.find(s => s.name === state.activeStaff)) state.activeStaff = state.staffList[0].name;
+      }
       saveLocalState();
-      await postToSheet({ type: 'deleteStockItem', itemId: id });
     }
-
-    function formatDateTime(iso) {
-      if (!iso) return '';
-      const d = new Date(iso);
-      if (isNaN(d.getTime())) return '';
-      const pad = n => String(n).padStart(2, '0');
-      return `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-    }
-
-    function renderOrders() {
-      const listEl = document.getElementById('ordersList');
-      if (!listEl) return;
-
-      const q = document.getElementById('ordSearch')?.value.toLowerCase() || '';
-      const stFilter = document.getElementById('ordFilterStatus')?.value || 'ALL';
-      const dateFilter = document.getElementById('ordFilterDate')?.value || 'ALL';
-
-      const today = new Date(); today.setHours(0,0,0,0);
-      const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);
-
-      let filtered = state.orders.filter(o => {
-        const matchQ = !q || o.number.toLowerCase().includes(q) || o.client.toLowerCase().includes(q) || o.item.toLowerCase().includes(q);
-        const matchSt = stFilter === 'ALL' || o.status === stFilter;
-        let matchDate = true;
-        if (dateFilter !== 'ALL' && o.dueDate) {
-          const due = new Date(o.dueDate); due.setHours(0,0,0,0);
-          if (dateFilter === 'today') matchDate = due.getTime() === today.getTime();
-          if (dateFilter === 'tomorrow') matchDate = due.getTime() === tomorrow.getTime();
-          if (dateFilter === 'overdue') matchDate = due < today && o.status !== 'ready' && o.status !== 'issued';
-        } else if (dateFilter !== 'ALL' && !o.dueDate) { matchDate = false; }
-        return matchQ && matchSt && matchDate;
-      });
-
-      if (!filtered.length) return listEl.innerHTML = `<div class="empty">Ничего не найдено.</div>`;
-
-      const allowDelete = canDeleteOrders();
-      const allowEdit = canEditOrders();
-      const allowPaid = canMarkPaid();
-
-      listEl.innerHTML = filtered.map(order => {
-        let statusClass = 'st-new', statusText = 'Согласование';
-        if (order.status === 'in_queue') { statusClass = 'st-queue'; statusText = 'В работу'; }
-        if (order.status === 'in_work') { statusClass = 'st-inwork'; statusText = 'В печати'; }
-        if (order.status === 'post') { statusClass = 'st-post'; statusText = 'Постобработка'; }
-        if (order.status === 'ready') { statusClass = 'st-ready'; statusText = 'Готов'; }
-        if (order.status === 'issued') { statusClass = 'st-issued'; statusText = 'Отдан'; }
-        if (order.status === 'stop') { statusClass = 'st-stop'; statusText = 'СТОП'; }
-
-        const material = state.items.find(i => i.id === order.materialId);
-
-        let dueDateHtml = '';
-        if (order.dueDate) {
-          const due = new Date(order.dueDate);
-          const isOverdue = due < today && order.status !== 'ready' && order.status !== 'issued';
-          dueDateHtml = `<div class="due-date" style="${isOverdue ? '' : 'color: var(--muted); font-weight: normal;'}">Сдать: ${due.toLocaleDateString('ru-RU')}</div>`;
-        }
-
-        const createdHtml = order.date
-          ? `<div class="created-at">Заведён: ${formatDateTime(order.date)}</div>`
-          : '';
-
-        let actionBtn = '';
-        if (order.status === 'new') actionBtn = `<button class="btn btn-primary" onclick="changeOrderStatus('${order.id}', 'in_queue')">В работу</button>`;
-        if (order.status === 'in_queue') actionBtn = `<button class="btn btn-primary" onclick="changeOrderStatus('${order.id}', 'in_work')">В печать</button>`;
-        if (order.status === 'in_work') actionBtn = `<button class="btn btn-warning" onclick="changeOrderStatus('${order.id}', 'post')">Постобработка</button>`;
-        if (order.status === 'post') actionBtn = `<button class="btn btn-success" onclick="changeOrderStatus('${order.id}', 'ready')">Готово</button>`;
-        if (order.status === 'ready') actionBtn = `<button class="btn btn-success" onclick="changeOrderStatus('${order.id}', 'issued')">ВЫДАН</button>`;
-        if (order.status === 'issued') actionBtn = `<button class="btn btn-outline" onclick="changeOrderStatus('${order.id}', 'ready')">Вернуть</button>`;
-
-        const paperHtml = (order.spentSheets > 0) ? `<div class="paper-usage">Расход бумаги: ${order.spentSheets} лист.${order.paperDeducted ? ' (списано)' : ''}</div>` : '';
-
-        const editBtn = allowEdit
-          ? `<button class="btn btn-outline" onclick="openOrderModal('${order.id}')">Изменить</button>`
-          : '';
-        const deleteBtn = allowDelete
-          ? `<button class="btn btn-outline" style="color:var(--danger); border-color:#fca5a5;" onclick="deleteOrder('${order.id}')">Удалить</button>`
-          : '';
-
-        const paidControl = allowPaid
-          ? `<button class="btn btn-sm ${order.isPaid ? 'btn-success' : 'btn-outline'}" onclick="togglePaid('${order.id}')">${order.isPaid ? '✓ Оплачен' : 'Не оплачен'}</button>`
-          : `<span class="paid-readonly ${order.isPaid ? 'yes' : 'no'}">${order.isPaid ? '✓ Оплачен' : 'Не оплачен'}</span>`;
-
-        return `<div class="card ${order.isPaid ? 'paid' : ''} ${order.status === 'stop' ? 'stopped' : ''}">
-          <div class="item-top">
-            <div>
-              <div class="item-meta">№ ${escapeHtml(order.number)} · ${escapeHtml(order.client)}</div>
-              <h3 class="item-title">${escapeHtml(order.item)} (${order.qty} шт)</h3>
-              <div class="order-details">
-                Формат: <strong>${escapeHtml(order.format || 'не указан')}</strong> · Цветность: <strong>${escapeHtml(order.color || 'не указана')}</strong><br>
-                Материал: ${escapeHtml(material ? material.name : 'Не указан')}
-              </div>
-              ${paperHtml}
-              ${dueDateHtml}
-              ${createdHtml}
-              <div class="manager-name">Менеджер: ${escapeHtml(order.staff || 'Не указан')}</div>
-            </div>
-            <span class="status-badge ${statusClass}">${statusText}</span>
-          </div>
-          <div class="stock-box" style="margin-top:10px;">
-            <div class="stock-main">${order.sum} ₽</div>
-            ${paidControl}
-          </div>
-          ${order.comment ? `<div class="order-comment">${escapeHtml(order.comment)}</div>` : ''}
-          <div class="card-actions" style="grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));">
-            ${actionBtn}
-            ${order.status !== 'stop' && order.status !== 'issued' ? `<button class="btn btn-danger" onclick="changeOrderStatus('${order.id}', 'stop')">Стоп</button>` : ''}
-            ${order.status === 'stop' ? `<button class="btn btn-warning" onclick="resumeOrder('${order.id}')">Возобновить</button>` : ''}
-            ${editBtn}
-            ${deleteBtn}
-          </div>
-        </div>`;
-      }).join('');
-    }
-
-    function renderAnalytics() {
-      const startEl = document.getElementById('anaStartDate');
-      const endEl = document.getElementById('anaEndDate');
-
-      if (!startEl.value) {
-        const d = new Date();
-        d.setDate(1);
-        startEl.value = d.toISOString().split('T')[0];
-      }
-      if (!endEl.value) {
-        endEl.value = new Date().toISOString().split('T')[0];
-      }
-
-      const startDate = new Date(startEl.value); startDate.setHours(0,0,0,0);
-      const endDate = new Date(endEl.value); endDate.setHours(23,59,59,999);
-
-      const filtered = state.orders.filter(o => {
-        const oDate = new Date(o.date);
-        return oDate >= startDate && oDate <= endDate;
-      });
-
-      let totalCount = filtered.length;
-      let totalSum = 0;
-      let totalPaid = 0;
-      let totalUnpaid = 0;
-      const managersPaid = {};
-      const managersTotal = {};
-
-      filtered.forEach(o => {
-        const s = Number(o.sum) || 0;
-        totalSum += s;
-        if (o.isPaid) {
-          totalPaid += s;
-        } else {
-          totalUnpaid += s;
-        }
-        const m = o.staff || 'Не указан';
-        managersTotal[m] = (managersTotal[m] || 0) + s;
-        if (o.isPaid) {
-          managersPaid[m] = (managersPaid[m] || 0) + s;
-        }
-      });
-
-      document.getElementById('anaTotalCount').textContent = totalCount;
-      document.getElementById('anaTotalSum').textContent = totalSum.toLocaleString('ru-RU') + ' ₽';
-      document.getElementById('anaTotalPaid').textContent = totalPaid.toLocaleString('ru-RU') + ' ₽';
-      document.getElementById('anaTotalUnpaid').textContent = totalUnpaid.toLocaleString('ru-RU') + ' ₽';
-
-      const manList = document.getElementById('anaManagersList');
-      const sortedPaid = Object.entries(managersPaid).sort((a, b) => b[1] - a[1]);
-      if (sortedPaid.length === 0) {
-        manList.innerHTML = '<div class="empty">Нет оплаченных заказов за этот период.</div>';
-      } else {
-        manList.innerHTML = sortedPaid.map(([name, sum]) => `
-          <div class="manager-stat-row">
-            <span>${escapeHtml(name)}</span>
-            <strong>${sum.toLocaleString('ru-RU')} ₽</strong>
-          </div>
-        `).join('');
-      }
-
-      const manTotalList = document.getElementById('anaManagersTotalList');
-      const sortedTotal = Object.entries(managersTotal).sort((a, b) => b[1] - a[1]);
-      if (sortedTotal.length === 0) {
-        manTotalList.innerHTML = '<div class="empty">Нет заказов за этот период.</div>';
-      } else {
-        manTotalList.innerHTML = sortedTotal.map(([name, sum]) => `
-          <div class="manager-stat-row">
-            <span>${escapeHtml(name)}</span>
-            <strong>${sum.toLocaleString('ru-RU')} ₽</strong>
-          </div>
-        `).join('');
-      }
-    }
-
-    function renderLogs() {
-      const el = document.getElementById('logsList');
-      if (!el) return;
-      if (!state.logs.length) return el.innerHTML = `<div class="empty">Журнал пуст.</div>`;
-
-      const allowDel = canDeleteLogs();
-
-      el.innerHTML = state.logs.slice(0, 50).map(l => `
-        <div class="log-item">
-          <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">
-            <div style="flex:1; min-width:0;">
-              <div style="word-break:break-word; overflow-wrap:anywhere;"><strong>${escapeHtml(l.itemName)}</strong></div>
-              <div style="font-size:12px;color:var(--muted);margin-top:4px; word-break:break-word; overflow-wrap:anywhere;">
-                ${new Date(l.date).toLocaleString('ru-RU')} · <strong>${escapeHtml(l.staff || '')}</strong> ${l.note ? ' · ' + escapeHtml(l.note) : ''}
-              </div>
-            </div>
-            <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
-              <span class="${l.delta >= 0 ? 'log-plus' : 'log-minus'}">${l.delta >= 0 ? '+' : ''}${l.delta}</span>
-              ${allowDel ? `<button class="btn btn-sm btn-outline" style="color:var(--danger); border-color:#fca5a5;" onclick="deleteLog('${l.id}')">✕</button>` : ''}
-            </div>
-          </div>
-        </div>`).join('');
-    }
-
-    async function deleteLog(id) {
-      if (!canDeleteLogs()) return alert('Удалять записи журнала может только Админ.');
-      if (!confirm('Удалить эту запись из журнала? Остаток на складе не изменится.')) return;
-      state.logs = state.logs.filter(l => l.id !== id);
-      saveLocalState();
-      await postToSheet({ type: 'deleteLog', logId: id });
-    }
-
-    function openOrderModal(id) {
-      const editId = id || '';
-      const isEdit = !!editId;
-
-      if (isEdit && !canEditOrders()) return alert('У вас нет прав на редактирование заказов.');
-      if (!isEdit && !canCreateOrders()) return alert('У вас нет прав на создание заказов.');
-
-      const order = isEdit ? state.orders.find(o => o.id === editId) : null;
-      if (isEdit && !order) return alert('Заказ не найден.');
-
-      document.getElementById('editOrderId').value = editId;
-      document.getElementById('orderModalTitle').textContent = isEdit ? 'Редактировать заказ' : 'Новый заказ';
-
-      document.getElementById('ordNumber').value = isEdit ? order.number : ++nextOrderNum;
-      document.getElementById('ordClient').value = isEdit ? order.client : '';
-      document.getElementById('ordItem').value = isEdit ? order.item : '';
-      document.getElementById('ordFormat').value = isEdit ? (order.format || '') : '';
-      document.getElementById('ordColor').value = isEdit ? (order.color || '4+4') : '4+4';
-      document.getElementById('ordQty').value = isEdit ? order.qty : 100;
-      document.getElementById('ordPrice').value = isEdit ? order.price : 0;
-      document.getElementById('ordSum').value = isEdit ? order.sum : 0;
-      document.getElementById('ordSpentSheets').value = isEdit ? (order.spentSheets || 0) : 0;
-      document.getElementById('ordComment').value = isEdit ? (order.comment || '') : '';
-      document.getElementById('ordDueDate').value = isEdit ? (order.dueDate || '') : new Date().toISOString().split('T')[0];
-
-      const materialSelect = document.getElementById('ordMaterial');
-      materialSelect.innerHTML = '<option value="">-- Без материала --</option>' +
-        state.items.map(i => `<option value="${i.id}">${escapeHtml(i.name)} (${i.qty})</option>`).join('');
-      if (isEdit) materialSelect.value = order.materialId || '';
-
-      document.getElementById('orderModal').classList.add('open');
-    }
-
-    function calcOrderSum() {
-      document.getElementById('ordSum').value = (Number(document.getElementById('ordQty').value) || 0) * (Number(document.getElementById('ordPrice').value) || 0);
-    }
-
-    async function saveOrder() {
-      const editId = document.getElementById('editOrderId').value;
-      const isEdit = !!editId;
-
-      if (isEdit && !canEditOrders()) return alert('У вас нет прав на редактирование заказов.');
-      if (!isEdit && !canCreateOrders()) return alert('У вас нет прав на создание заказов.');
-
-      const fields = {
-        number: document.getElementById('ordNumber').value,
-        client: document.getElementById('ordClient').value.trim(),
-        item: document.getElementById('ordItem').value.trim(),
-        format: document.getElementById('ordFormat').value.trim(),
-        color: document.getElementById('ordColor').value,
-        materialId: document.getElementById('ordMaterial').value,
-        qty: Number(document.getElementById('ordQty').value),
-        price: Number(document.getElementById('ordPrice').value),
-        sum: Number(document.getElementById('ordSum').value),
-        spentSheets: Number(document.getElementById('ordSpentSheets').value) || 0,
-        comment: document.getElementById('ordComment').value.trim(),
-        dueDate: document.getElementById('ordDueDate').value
-      };
-
-      if (!fields.client || !fields.item) return alert('Заполните заказчика и изделие.');
-
-      if (isEdit) {
-        const order = state.orders.find(o => o.id === editId);
-        if (!order) return alert('Заказ не найден.');
-        Object.assign(order, fields);
-        closeModal('orderModal');
-        saveLocalState();
-        await postToSheet({ type: 'updateOrder', order });
-      } else {
-        const order = {
-          id: String(Date.now()),
-          date: new Date().toISOString(),
-          staff: state.activeStaff,
-          status: 'new',
-          isPaid: false,
-          prevStatus: '',
-          paperDeducted: false,
-          ...fields
-        };
-        state.orders.unshift(order);
-        closeModal('orderModal');
-        saveLocalState();
-        await postToSheet({ type: 'saveOrder', order });
-      }
-    }
-
-    async function deleteOrder(id) {
-      if (!canDeleteOrders()) return alert('У вас нет прав на удаление заказов.');
-      const order = state.orders.find(o => o.id === id);
-      if (!order) return;
-      if (!confirm(`Удалить заказ №${order.number} (${order.client})?\nЭто действие необратимо.`)) return;
-      state.orders = state.orders.filter(o => o.id !== id);
-      saveLocalState();
-      await postToSheet({ type: 'deleteOrder', orderId: id });
-    }
-
-    async function togglePaid(id) {
-      if (!canMarkPaid()) return alert('У вас нет прав изменять статус оплаты.');
-      const order = state.orders.find(o => o.id === id);
-      if (order) {
-        order.isPaid = !order.isPaid;
-        saveLocalState();
-        await postToSheet({
-          type: 'updateOrderStatus', orderId: order.id,
-          status: order.status, isPaid: order.isPaid,
-          prevStatus: order.prevStatus || '',
-          paperDeducted: !!order.paperDeducted
-        });
-      }
-    }
-
-    async function changeOrderStatus(id, newStatus) {
-      const order = state.orders.find(o => o.id === id);
-      if (!order) return;
-
-      if (newStatus === 'in_work' && order.status === 'in_queue' && order.materialId && !order.paperDeducted) {
-        const material = state.items.find(i => i.id === order.materialId);
-        const spend = Number(order.spentSheets) || 0;
-
-        if (material && spend > 0) {
-          if (material.qty < spend && !confirm(`На складе ${material.qty} лист., а нужно списать ${spend}. Продолжить?`)) return;
-          material.qty = Math.max(0, material.qty - spend);
-          const logEntry = { id: String(Date.now()), date: new Date().toISOString(), staff: state.activeStaff, itemName: material.name, delta: -spend, note: `Заказ №${order.number}` };
-          state.logs.unshift(logEntry);
-          await postToSheet({ type: 'updateStock', itemId: material.id, newQty: material.qty });
-          await postToSheet({ type: 'addLog', log: logEntry });
-          order.paperDeducted = true;
-        }
-      }
-
-      if (newStatus === 'stop' && order.status !== 'stop') {
-        order.prevStatus = order.status;
-      }
-
-      order.status = newStatus;
-      saveLocalState();
-      await postToSheet({
-        type: 'updateOrderStatus', orderId: order.id,
-        status: order.status, isPaid: order.isPaid,
-        prevStatus: order.prevStatus || '',
-        paperDeducted: !!order.paperDeducted
-      });
-    }
-
-    async function resumeOrder(id) {
-      const order = state.orders.find(o => o.id === id);
-      if (!order || order.status !== 'stop') return;
-
-      const target = order.prevStatus || 'new';
-      order.status = target;
-      order.prevStatus = '';
-      saveLocalState();
-
-      await postToSheet({
-        type: 'updateOrderStatus', orderId: order.id,
-        status: order.status, isPaid: order.isPaid,
-        prevStatus: '',
-        paperDeducted: !!order.paperDeducted
-      });
-    }
-
-    function openItemModal(id) {
-      if (id) {
-        const item = state.items.find(x => x.id === id);
-        document.getElementById('editItemId').value = item.id; document.getElementById('itemName').value = item.name;
-        document.getElementById('itemQty').value = item.qty; document.getElementById('itemMinQty').value = item.minQty;
-      } else { document.getElementById('editItemId').value = ''; document.getElementById('itemName').value = ''; document.getElementById('itemQty').value = ''; document.getElementById('itemMinQty').value = ''; }
-      document.getElementById('itemModal').classList.add('open');
-    }
-
-    async function saveItem() {
-      const id = document.getElementById('editItemId').value;
-      const isNew = !id;
-      const itemObj = { id: id || String(Date.now()), name: document.getElementById('itemName').value.trim(), qty: Number(document.getElementById('itemQty').value), minQty: Number(document.getElementById('itemMinQty').value) };
-      if (!itemObj.name) return alert('Введите название');
-
-      if (isNew) state.items.unshift(itemObj);
-      else { const idx = state.items.findIndex(x => x.id === id); if (idx !== -1) state.items[idx] = itemObj; }
-
-      closeModal('itemModal');
-      saveLocalState();
-
-      await postToSheet({ type: 'saveItem', item: itemObj, isNew });
-    }
-
-    function saveSettings() {
-      state.scriptUrl = document.getElementById('scriptUrlInput').value.trim();
-      saveLocalState();
-      alert('Сохранено. Страница перезагрузится для входа.');
-      location.reload();
-    }
-
-    async function postToSheet(payload) {
-      if (!state.scriptUrl) return alert('ОШИБКА: Не указан URL в настройках!');
-      isSaving = true;
-      try {
-        await fetch(state.scriptUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
-      } catch (err) {
-        alert('ОШИБКА СЕТИ: ' + err.message);
-      } finally {
-        setTimeout(() => { isSaving = false; }, 2500);
-      }
-    }
-
-    async function syncFromSheet() {
-      if (!state.scriptUrl) return alert('Укажите URL скрипта.');
-      if (isSaving) return alert('Подождите пару секунд. Данные еще сохраняются в Google Таблицу.');
-
-      const btn = document.getElementById('syncBtn'); btn.disabled = true; btn.textContent = 'Загрузка...';
-      try {
-        const res = await fetch(`${state.scriptUrl}?action=sync`); const data = await res.json();
-        if (data.ok) {
-          state.items = data.items;
-          state.orders = data.orders.reverse().map(o => {
-            if (!o.prevStatus) o.prevStatus = '';
-            if (!o.paperDeducted && o.spentSheets > 0) {
-              if (['stop', 'in_work', 'post', 'ready', 'issued'].indexOf(o.status) !== -1) {
-                o.paperDeducted = true;
-              }
-            }
-            return o;
-          });
-          state.logs = data.logs.reverse();
-          if (data.staffList && data.staffList.length > 0) {
-            state.staffList = data.staffList;
-            if (!state.staffList.find(s => s.name === state.activeStaff)) {
-              state.activeStaff = state.staffList[0].name;
-            }
-          }
-          saveLocalState();
-        }
-      } catch (err) { console.error(err); } finally { btn.disabled = false; btn.textContent = 'Обновить'; }
-    }
-
-    function exportOrdersToExcel() {
-      const dateType = document.getElementById('expOrdDateType').value;
-      const startVal = document.getElementById('expOrdStart').value;
-      const endVal = document.getElementById('expOrdEnd').value;
-
-      let filtered = state.orders.slice();
-
-      const getDate = (o) => {
-        if (dateType === 'due') {
-          return o.dueDate ? new Date(o.dueDate) : null;
-        }
-        return o.date ? new Date(o.date) : null;
-      };
-
-      if (startVal) {
-        const start = new Date(startVal); start.setHours(0,0,0,0);
-        filtered = filtered.filter(o => {
-          const d = getDate(o);
-          return d && d >= start;
-        });
-      }
-      if (endVal) {
-        const end = new Date(endVal); end.setHours(23,59,59,999);
-        filtered = filtered.filter(o => {
-          const d = getDate(o);
-          return d && d <= end;
-        });
-      }
-
-      if (!filtered.length) return alert('Нет заказов за выбранный период.');
-
-      const statusMap = {
-        'new': 'Согласование',
-        'in_queue': 'В работу',
-        'in_work': 'В печати',
-        'post': 'Постобработка',
-        'ready': 'Готов',
-        'issued': 'Отдан',
-        'stop': 'СТОП'
-      };
-
-      const headers = ['№', 'Дата создания', 'Дата сдачи', 'Заказчик', 'Изделие', 'Формат', 'Цветность', 'Материал', 'Тираж', 'Цена, ₽', 'Сумма, ₽', 'Статус', 'Оплачен', 'Менеджер', 'Расход бумаги, лист.', 'Комментарий'];
-
-      const rows = filtered.map(o => {
-        const mat = state.items.find(i => i.id === o.materialId);
-        return [
-          o.number,
-          formatDateTime(o.date),
-          o.dueDate ? new Date(o.dueDate).toLocaleDateString('ru-RU') : '',
-          o.client,
-          o.item,
-          o.format || '',
-          o.color || '',
-          mat ? mat.name : '',
-          o.qty,
-          o.price,
-          o.sum,
-          statusMap[o.status] || o.status,
-          o.isPaid ? 'Да' : 'Нет',
-          o.staff || '',
-          o.spentSheets || 0,
-          o.comment || ''
-        ];
-      });
-
-      const totalSum = filtered.reduce((acc, o) => acc + (Number(o.sum) || 0), 0);
-      const totalPaid = filtered.filter(o => o.isPaid).reduce((acc, o) => acc + (Number(o.sum) || 0), 0);
-      rows.push([]);
-      rows.push(['ИТОГО', '', '', '', '', '', '', '', '', '', totalSum, '', 'Оплачено: ' + totalPaid, '', '', '']);
-
-      const fileName = dateType === 'due' ? 'Заказы_по_сдаче' : 'Заказы_по_созданию';
-      downloadExcel(fileName, headers, rows);
-    }
-
-    function exportStockToExcel() {
-      if (!state.items.length) return alert('Склад пуст.');
-
-      const headers = ['Название', 'Остаток, лист.', 'Мин. остаток, лист.', 'Статус'];
-      const rows = state.items.map(i => {
-        const isLow = Number(i.qty) <= Number(i.minQty);
-        return [i.name, i.qty, i.minQty, isLow ? 'МАЛО' : 'ОК'];
-      });
-
-      downloadExcel('Склад', headers, rows);
-    }
-
-    function downloadExcel(filename, headers, rows) {
-      const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-      let html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">';
-      html += '<head><meta charset="UTF-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>' + esc(filename) + '</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head>';
-      html += '<body><table border="1" style="border-collapse:collapse;">';
-      html += '<thead><tr>';
-      headers.forEach(h => {
-        html += '<th style="background:#e0e7ff;font-weight:bold;padding:6px;border:1px solid #999;text-align:left;">' + esc(h) + '</th>';
-      });
-      html += '</tr></thead><tbody>';
-      rows.forEach(r => {
-        html += '<tr>';
-        r.forEach(cell => {
-          html += '<td style="padding:4px 6px;border:1px solid #ccc;">' + esc(cell) + '</td>';
-        });
-        html += '</tr>';
-      });
-      html += '</tbody></table></body></html>';
-
-      const blob = new Blob(['\ufeff' + html], { type: 'application/vnd.ms-excel;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      const dateStr = new Date().toISOString().split('T')[0];
-      a.href = url;
-      a.download = filename + '_' + dateStr + '.xls';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
-
-    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-    function escapeHtml(str) { return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-    function escapeAttr(str) { return escapeHtml(str).replace(/'/g, '&#39;'); }
-  </script>
+  } catch (err) { console.error(err); }
+  finally { btn.disabled = false; btn.textContent = 'Обновить'; }
+}
+
+function exportOrdersToExcel() {
+  const dateType = document.getElementById('expOrdDateType').value;
+  const startVal = document.getElementById('expOrdStart').value;
+  const endVal = document.getElementById('expOrdEnd').value;
+  let filtered = state.orders.slice();
+  const getDate = o => dateType === 'due' ? (o.dueDate ? new Date(o.dueDate) : null) : (o.date ? new Date(o.date) : null);
+  if (startVal) { const s = new Date(startVal); s.setHours(0,0,0,0); filtered = filtered.filter(o => { const d = getDate(o); return d && d >= s; }); }
+  if (endVal) { const e = new Date(endVal); e.setHours(23,59,59,999); filtered = filtered.filter(o => { const d = getDate(o); return d && d <= e; }); }
+  if (!filtered.length) return alert('Нет заказов за выбранный период.');
+  const statusMap = { new:'Согласование', in_queue:'В работу', in_work:'В печати', post:'Постобработка', ready:'Готов', issued:'Отдан', stop:'СТОП' };
+  const headers = ['№','Дата создания','Дата сдачи','Заказчик','Изделие','Формат','Цветность','Материал','Тираж','Цена, ₽','Сумма, ₽','Статус','Оплачен','Менеджер','Расход бумаги, лист.','Комментарий'];
+  const rows = filtered.map(o => {
+    const mat = state.items.find(i => i.id === o.materialId);
+    return [o.number, formatDateTime(o.date), o.dueDate ? new Date(o.dueDate).toLocaleDateString('ru-RU') : '', o.client, o.item, o.format||'', o.color||'', mat?mat.name:'', o.qty, o.price, o.sum, statusMap[o.status]||o.status, o.isPaid?'Да':'Нет', o.staff||'', o.spentSheets||0, o.comment||''];
+  });
+  const totalSum = filtered.reduce((a,o) => a + (Number(o.sum)||0), 0);
+  const totalPaid = filtered.filter(o => o.isPaid).reduce((a,o) => a + (Number(o.sum)||0), 0);
+  rows.push([]); rows.push(['ИТОГО','','','','','','','','','',totalSum,'','Оплачено: '+totalPaid,'','','']);
+  const fileName = dateType === 'due' ? 'Заказы_по_сдаче' : 'Заказы_по_созданию';
+  downloadExcel(fileName, headers, rows);
+}
+
+function exportStockToExcel() {
+  if (!state.items.length) return alert('Склад пуст.');
+  const headers = ['Название','Остаток, лист.','Мин. остаток, лист.','Статус'];
+  const rows = state.items.map(i => { const isLow = Number(i.qty) <= Number(i.minQty); return [i.name, i.qty, i.minQty, isLow?'МАЛО':'ОК']; });
+  downloadExcel('Склад', headers, rows);
+}
+
+function downloadExcel(filename, headers, rows) {
+  const esc = s => String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  let html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">';
+  html += '<head><meta charset="UTF-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>'+esc(filename)+'</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head>';
+  html += '<body><table border="1" style="border-collapse:collapse"><thead><tr>';
+  headers.forEach(h => { html += '<th style="background:#e0e7ff;font-weight:bold;padding:6px;border:1px solid #999;text-align:left">'+esc(h)+'</th>'; });
+  html += '</tr></thead><tbody>';
+  rows.forEach(r => { html += '<tr>'; r.forEach(c => { html += '<td style="padding:4px 6px;border:1px solid #ccc">'+esc(c)+'</td>'; }); html += '</tr>'; });
+  html += '</tbody></table></body></html>';
+  const blob = new Blob(['\ufeff'+html], { type:'application/vnd.ms-excel;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename+'_'+new Date().toISOString().split('T')[0]+'.xls';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function escapeHtml(str) { return String(str??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escapeAttr(str) { return escapeHtml(str).replace(/'/g,'&#39;'); }
+</script>
 </body>
 </html>
