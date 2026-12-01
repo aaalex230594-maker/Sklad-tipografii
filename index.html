@@ -121,7 +121,6 @@
 </head>
 <body>
 
-  <!-- ЭКРАН ЛОГИНА -->
   <div id="loginScreen">
     <div class="login-box">
       <img src="logo.png" style="height: 40px; margin-bottom: 16px;" onerror="this.style.display='none'">
@@ -150,7 +149,6 @@
     </div>
   </div>
 
-  <!-- АНИМАЦИЯ ЗАГРУЗКИ -->
   <div id="preloader">
     <div class="cmyk-loader">
       <div class="cmyk-dot dot-cyan"></div>
@@ -212,9 +210,12 @@
         </div>
         <button class="btn btn-primary" id="btnAddOrder" style="width:100%" onclick="openOrderModal()">+ Новый заказ</button>
 
-        <!-- Выгрузка заказов в Excel -->
         <div class="export-block">
-          <div class="label">Выгрузка заказов в Excel (по дате создания)</div>
+          <div class="label">Выгрузка заказов в Excel</div>
+          <select id="expOrdDateType" style="margin-bottom:6px;">
+            <option value="created">По дате создания</option>
+            <option value="due">По дате сдачи</option>
+          </select>
           <div class="filter-row">
             <div style="flex:1;">
               <label style="font-size:11px; color:var(--muted);">С:</label>
@@ -404,7 +405,6 @@
 
     function saveLocalState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); renderAll(); }
 
-    // --- РОЛИ ---
     function currentRole() {
       const emp = state.staffList.find(s => s.name === state.activeStaff);
       return emp ? emp.role : '';
@@ -415,10 +415,7 @@
     }
     function canEditOrders() { return canCreateOrders(); }
     function canDeleteOrders() { return canCreateOrders(); }
-    function canMarkPaid() {
-      const r = currentRole();
-      return r === 'Админ' || r === 'Руководство' || r === 'Менеджер по продажам';
-    }
+    function canMarkPaid() { return canCreateOrders(); }
     function isAdmin() { return currentRole() === 'Админ'; }
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -725,7 +722,7 @@
         if (order.status === 'ready') actionBtn = `<button class="btn btn-success" onclick="changeOrderStatus('${order.id}', 'issued')">ВЫДАН</button>`;
         if (order.status === 'issued') actionBtn = `<button class="btn btn-outline" onclick="changeOrderStatus('${order.id}', 'ready')">Вернуть</button>`;
 
-        const paperHtml = (order.spentSheets > 0) ? `<div class="paper-usage">Расход бумаги: ${order.spentSheets} лист.</div>` : '';
+        const paperHtml = (order.spentSheets > 0) ? `<div class="paper-usage">Расход бумаги: ${order.spentSheets} лист.${order.paperDeducted ? ' (списано)' : ''}</div>` : '';
 
         const editBtn = allowEdit
           ? `<button class="btn btn-outline" onclick="openOrderModal('${order.id}')">Изменить</button>`
@@ -734,7 +731,6 @@
           ? `<button class="btn btn-outline" style="color:var(--danger); border-color:#fca5a5;" onclick="deleteOrder('${order.id}')">Удалить</button>`
           : '';
 
-        // Кнопка оплаты / read-only статус
         const paidControl = allowPaid
           ? `<button class="btn btn-sm ${order.isPaid ? 'btn-success' : 'btn-outline'}" onclick="togglePaid('${order.id}')">${order.isPaid ? '✓ Оплачен' : 'Не оплачен'}</button>`
           : `<span class="paid-readonly ${order.isPaid ? 'yes' : 'no'}">${order.isPaid ? '✓ Оплачен' : 'Не оплачен'}</span>`;
@@ -763,7 +759,7 @@
           <div class="card-actions" style="grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));">
             ${actionBtn}
             ${order.status !== 'stop' && order.status !== 'issued' ? `<button class="btn btn-danger" onclick="changeOrderStatus('${order.id}', 'stop')">Стоп</button>` : ''}
-            ${order.status === 'stop' ? `<button class="btn btn-warning" onclick="changeOrderStatus('${order.id}', 'new')">Возобновить</button>` : ''}
+            ${order.status === 'stop' ? `<button class="btn btn-warning" onclick="resumeOrder('${order.id}')">Возобновить</button>` : ''}
             ${editBtn}
             ${deleteBtn}
           </div>
@@ -857,9 +853,6 @@
         </div>`).join('');
     }
 
-    // ==========================================
-    // МОДАЛКА ЗАКАЗА (создание / редактирование)
-    // ==========================================
     function openOrderModal(id) {
       const editId = id || '';
       const isEdit = !!editId;
@@ -935,6 +928,8 @@
           staff: state.activeStaff,
           status: 'new',
           isPaid: false,
+          prevStatus: '',
+          paperDeducted: false,
           ...fields
         };
         state.orders.unshift(order);
@@ -960,7 +955,12 @@
       if (order) {
         order.isPaid = !order.isPaid;
         saveLocalState();
-        await postToSheet({ type: 'updateOrderStatus', orderId: order.id, status: order.status, isPaid: order.isPaid });
+        await postToSheet({
+          type: 'updateOrderStatus', orderId: order.id,
+          status: order.status, isPaid: order.isPaid,
+          prevStatus: order.prevStatus || '',
+          paperDeducted: !!order.paperDeducted
+        });
       }
     }
 
@@ -968,7 +968,8 @@
       const order = state.orders.find(o => o.id === id);
       if (!order) return;
 
-      if (newStatus === 'in_work' && order.status === 'in_queue' && order.materialId) {
+      // Списание бумаги — только при переходе in_queue → in_work, и только один раз
+      if (newStatus === 'in_work' && order.status === 'in_queue' && order.materialId && !order.paperDeducted) {
         const material = state.items.find(i => i.id === order.materialId);
         const spend = Number(order.spentSheets) || 0;
 
@@ -979,12 +980,41 @@
           state.logs.unshift(logEntry);
           await postToSheet({ type: 'updateStock', itemId: material.id, newQty: material.qty });
           await postToSheet({ type: 'addLog', log: logEntry });
+          order.paperDeducted = true;
         }
+      }
+
+      // Запоминаем предыдущий статус при постановке на стоп
+      if (newStatus === 'stop' && order.status !== 'stop') {
+        order.prevStatus = order.status;
       }
 
       order.status = newStatus;
       saveLocalState();
-      await postToSheet({ type: 'updateOrderStatus', orderId: order.id, status: order.status, isPaid: order.isPaid });
+      await postToSheet({
+        type: 'updateOrderStatus', orderId: order.id,
+        status: order.status, isPaid: order.isPaid,
+        prevStatus: order.prevStatus || '',
+        paperDeducted: !!order.paperDeducted
+      });
+    }
+
+    async function resumeOrder(id) {
+      const order = state.orders.find(o => o.id === id);
+      if (!order || order.status !== 'stop') return;
+
+      // Восстанавливаем предыдущий статус, чтобы не откатывать в «Согласование»
+      const target = order.prevStatus || 'new';
+      order.status = target;
+      order.prevStatus = '';
+      saveLocalState();
+
+      await postToSheet({
+        type: 'updateOrderStatus', orderId: order.id,
+        status: order.status, isPaid: order.isPaid,
+        prevStatus: '',
+        paperDeducted: !!order.paperDeducted
+      });
     }
 
     function openItemModal(id) {
@@ -1039,7 +1069,16 @@
         const res = await fetch(`${state.scriptUrl}?action=sync`); const data = await res.json();
         if (data.ok) {
           state.items = data.items;
-          state.orders = data.orders.reverse();
+          state.orders = data.orders.reverse().map(o => {
+            if (!o.prevStatus) o.prevStatus = '';
+            // Миграция для старых заказов: если есть расход бумаги и статус «в печати»/дальше/«стоп» — считаем, что бумага уже списана
+            if (!o.paperDeducted && o.spentSheets > 0) {
+              if (['stop', 'in_work', 'post', 'ready', 'issued'].indexOf(o.status) !== -1) {
+                o.paperDeducted = true;
+              }
+            }
+            return o;
+          });
           state.logs = data.logs.reverse();
           if (data.staffList && data.staffList.length > 0) {
             state.staffList = data.staffList;
@@ -1056,18 +1095,32 @@
     // ЭКСПОРТ В EXCEL
     // ==========================================
     function exportOrdersToExcel() {
+      const dateType = document.getElementById('expOrdDateType').value;
       const startVal = document.getElementById('expOrdStart').value;
       const endVal = document.getElementById('expOrdEnd').value;
 
       let filtered = state.orders.slice();
 
+      const getDate = (o) => {
+        if (dateType === 'due') {
+          return o.dueDate ? new Date(o.dueDate) : null;
+        }
+        return o.date ? new Date(o.date) : null;
+      };
+
       if (startVal) {
         const start = new Date(startVal); start.setHours(0,0,0,0);
-        filtered = filtered.filter(o => new Date(o.date) >= start);
+        filtered = filtered.filter(o => {
+          const d = getDate(o);
+          return d && d >= start;
+        });
       }
       if (endVal) {
         const end = new Date(endVal); end.setHours(23,59,59,999);
-        filtered = filtered.filter(o => new Date(o.date) <= end);
+        filtered = filtered.filter(o => {
+          const d = getDate(o);
+          return d && d <= end;
+        });
       }
 
       if (!filtered.length) return alert('Нет заказов за выбранный период.');
@@ -1106,13 +1159,13 @@
         ];
       });
 
-      // Итоговая строка
       const totalSum = filtered.reduce((acc, o) => acc + (Number(o.sum) || 0), 0);
       const totalPaid = filtered.filter(o => o.isPaid).reduce((acc, o) => acc + (Number(o.sum) || 0), 0);
       rows.push([]);
       rows.push(['ИТОГО', '', '', '', '', '', '', '', '', '', totalSum, '', 'Оплачено: ' + totalPaid, '', '', '']);
 
-      downloadExcel('Заказы', headers, rows);
+      const fileName = dateType === 'due' ? 'Заказы_по_сдаче' : 'Заказы_по_созданию';
+      downloadExcel(fileName, headers, rows);
     }
 
     function exportStockToExcel() {
