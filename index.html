@@ -233,7 +233,6 @@
         <div class="form-group"><label>Дата сдачи</label><input type="date" id="ordDueDate" /></div>
       </div>
       
-      <!-- НОВОЕ ПОЛЕ: РАСХОД ЛИСТОВ -->
       <div class="form-group">
         <label>Расход бумаги (листов на весь тираж)</label>
         <input type="number" id="ordSpentSheets" value="0" placeholder="Например: 150 (если 0, списываться не будет)" />
@@ -254,11 +253,12 @@
     let nextOrderNum = 2200; 
     let isSaving = false;
 
+    // ТЕПЕРЬ АНИМАЦИЯ ДЛИТСЯ 3 СЕКУНДЫ (3000 мс)
     window.addEventListener('load', () => {
       setTimeout(() => {
         const preloader = document.getElementById('preloader');
         if (preloader) preloader.classList.add('hidden');
-      }, 1500);
+      }, 3000); 
     });
 
     function loadState() {
@@ -395,7 +395,6 @@
         if (order.status === 'ready') actionBtn = `<button class="btn btn-success" onclick="changeOrderStatus('${order.id}', 'issued')">ВЫДАН</button>`;
         if (order.status === 'issued') actionBtn = `<button class="btn btn-outline" onclick="changeOrderStatus('${order.id}', 'ready')">Вернуть</button>`;
 
-        // Выводим расход бумаги, если он больше нуля
         const paperHtml = (order.spentSheets > 0) 
           ? `<div class="paper-usage">Расход бумаги: ${order.spentSheets} лист.</div>` 
           : '';
@@ -451,7 +450,7 @@
       document.getElementById('ordQty').value = 100; 
       document.getElementById('ordPrice').value = 0; 
       document.getElementById('ordSum').value = 0;
-      document.getElementById('ordSpentSheets').value = 0; // СБРОС РАСХОДА
+      document.getElementById('ordSpentSheets').value = 0; 
       document.getElementById('ordComment').value = '';
       document.getElementById('ordDueDate').value = new Date().toISOString().split('T')[0];
       document.getElementById('ordMaterial').innerHTML = '<option value="">-- Без материала --</option>' + state.items.map(i => `<option value="${i.id}">${escapeHtml(i.name)} (${i.qty})</option>`).join('');
@@ -471,7 +470,7 @@
         qty: Number(document.getElementById('ordQty').value),
         price: Number(document.getElementById('ordPrice').value), 
         sum: Number(document.getElementById('ordSum').value),
-        spentSheets: Number(document.getElementById('ordSpentSheets').value) || 0, // СОХРАНЯЕМ РАСХОД
+        spentSheets: Number(document.getElementById('ordSpentSheets').value) || 0,
         comment: document.getElementById('ordComment').value.trim(), status: 'new', isPaid: false,
         date: new Date().toISOString(), staff: state.activeStaff, dueDate: document.getElementById('ordDueDate').value
       };
@@ -494,7 +493,6 @@
       const order = state.orders.find(o => o.id === id);
       if (!order) return;
       
-      // СПИСАНИЕ БУМАГИ: смотрим на поле spentSheets, а не на тираж
       if (newStatus === 'in_work' && order.status === 'in_queue' && order.materialId) {
         const material = state.items.find(i => i.id === order.materialId);
         const spend = Number(order.spentSheets) || 0;
