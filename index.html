@@ -213,16 +213,24 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)
           <option value="issued">Отдан клиенту</option>
           <option value="stop">СТОП</option>
         </select>
-        <!-- ИЗМЕНЕНИЕ: добавлен пункт "Конкретная дата" и обработчик onDateFilterChange -->
-        <select id="ordFilterDate" onchange="onDateFilterChange()">
-          <option value="ALL">Все сроки</option>
-          <option value="today">Сдать сегодня</option>
-          <option value="tomorrow">Сдать завтра</option>
-          <option value="overdue">Просроченные</option>
-          <option value="custom">Конкретная дата</option>
-        </select>
+        <div style="flex:1; display:flex; flex-direction:column;">
+          <select id="ordFilterDate" onchange="onDateFilterChange()">
+            <option value="ALL">Все сроки</option>
+            <option value="today">Сдать сегодня</option>
+            <option value="tomorrow">Сдать завтра</option>
+            <option value="overdue">Просроченные</option>
+            <option value="mon">Понедельник</option>
+            <option value="tue">Вторник</option>
+            <option value="wed">Среда</option>
+            <option value="thu">Четверг</option>
+            <option value="fri">Пятница</option>
+            <option value="sat">Суббота</option>
+            <option value="sun">Воскресенье</option>
+            <option value="custom">Конкретная дата</option>
+          </select>
+          <div id="weekdayHint" style="font-size:11px; color:var(--muted); margin-top:4px; display:none;"></div>
+        </div>
       </div>
-      <!-- ИЗМЕНЕНИЕ: скрытый блок с календарем -->
       <div id="customDateWrapper" class="hidden" style="margin-top:8px;">
         <label style="font-size:11px;color:var(--muted);margin-bottom:4px;display:block;">Выберите дату сдачи:</label>
         <input type="date" id="ordFilterCustomDate" onchange="renderOrders()" />
@@ -375,6 +383,10 @@ const STORAGE_KEY = 'print_warehouse_team_v19';
 const THEME_KEY = 'print_warehouse_theme';
 const STOCK_CATEGORIES = ['Бумага и картон', 'СКЛП', 'СКЛБ', 'Плёнка для ламинации', 'Тонеры', 'Расходники'];
 const ORDER_ALLOWED_CATEGORIES = ['Бумага и картон', 'СКЛП', 'СКЛБ'];
+const WEEKDAYS = { mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6, sun: 0 };
+const WEEKDAY_NAMES = ['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+const MONTH_NAMES = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+
 let state = loadState();
 let nextOrderNum = 2200;
 let isSaving = false;
@@ -702,19 +714,31 @@ function getMaterialDisplay(order) {
   return mat ? escapeHtml(mat.name) : 'Не указан';
 }
 
-// ИЗМЕНЕНИЕ: функция для показа/скрытия календаря
 function onDateFilterChange() {
   const val = document.getElementById('ordFilterDate').value;
   const wrapper = document.getElementById('customDateWrapper');
-  const input = document.getElementById('ordFilterCustomDate');
+  const hint = document.getElementById('weekdayHint');
+
+  wrapper.classList.add('hidden');
+  hint.style.display = 'none';
+
   if (val === 'custom') {
     wrapper.classList.remove('hidden');
-    if (!input.value) {
-      input.value = new Date().toISOString().split('T')[0];
-    }
-  } else {
-    wrapper.classList.add('hidden');
+    const input = document.getElementById('ordFilterCustomDate');
+    if (!input.value) input.value = new Date().toISOString().split('T')[0];
+  } else if (WEEKDAYS.hasOwnProperty(val)) {
+    const targetDay = WEEKDAYS[val];
+    const today = new Date(); today.setHours(0,0,0,0);
+    const currentDay = today.getDay();
+    let diff = targetDay - currentDay;
+    if (diff < 0) diff += 7;
+    const targetDate = new Date(today);
+    targetDate.setDate(today.getDate() + diff);
+
+    hint.textContent = `Ближайший ${WEEKDAY_NAMES[targetDay]}: ${targetDate.getDate()} ${MONTH_NAMES[targetDate.getMonth()]}`;
+    hint.style.display = 'block';
   }
+
   renderOrders();
 }
 
@@ -732,7 +756,6 @@ function renderOrders() {
     const matchSt = stFilter === 'ALL' || o.status === stFilter;
     let matchDate = true;
 
-    // ИЗМЕНЕНИЕ: логика фильтрации по дате
     if (dateFilter !== 'ALL') {
       if (!o.dueDate) {
         matchDate = false;
@@ -749,6 +772,14 @@ function renderOrders() {
           } else {
             matchDate = false;
           }
+        } else if (WEEKDAYS.hasOwnProperty(dateFilter)) {
+          const targetDay = WEEKDAYS[dateFilter];
+          const currentDay = today.getDay();
+          let diff = targetDay - currentDay;
+          if (diff < 0) diff += 7;
+          const targetDate = new Date(today);
+          targetDate.setDate(today.getDate() + diff);
+          matchDate = due.getTime() === targetDate.getTime();
         }
       }
     }
