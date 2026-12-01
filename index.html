@@ -49,7 +49,8 @@
 
     .staff-bar { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; }
     .staff-bar label { font-size: 13px; font-weight: 700; white-space: nowrap; }
-    .staff-bar select { flex: 1; padding: 9px 12px; font-size: 14px; font-weight: 600; color: var(--primary-dark); }
+    .staff-bar .staff-name-display { flex: 1; padding: 9px 12px; font-size: 14px; font-weight: 600; color: var(--primary-dark); background: #f9fafb; border: 1px solid var(--border); border-radius: 10px; }
+    .staff-bar .role-chip { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #e0e7ff; color: var(--primary-dark); font-weight: 700; }
     .container { max-width: 780px; margin: 0 auto; padding: 14px; }
     .toolbar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
     input, select, textarea { width: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; font-size: 15px; background: #fff; color: var(--text); }
@@ -102,6 +103,7 @@
     .order-details { font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
     .manager-name { font-size: 13px; color: var(--primary-dark); font-weight: 600; margin-top: 6px; display: inline-block; background: #e0e7ff; padding: 4px 8px; border-radius: 6px;}
     .paper-usage { font-size: 12px; color: #b91c1c; font-weight: 600; margin-top: 4px; }
+    .created-at { font-size: 12px; color: var(--muted); margin-top: 4px; }
 
     /* Стили для Аналитики */
     .analytics-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
@@ -124,7 +126,7 @@
       <h2 style="margin-top:0;">Вход в систему</h2>
       <p style="color: var(--muted); font-size: 13px; margin-bottom: 16px;">Выберите себя и введите пароль</p>
 
-      <!-- БЛОК URL (всегда доступен, чтобы можно было сменить/задать URL) -->
+      <!-- БЛОК URL -->
       <div class="url-section" id="urlSection">
         <label for="loginScriptUrl">URL веб-приложения Apps Script</label>
         <input type="url" id="loginScriptUrl"
@@ -171,9 +173,11 @@
   </header>
 
   <div class="container">
+    <!-- Кто вошёл (не редактируется) -->
     <div class="staff-bar">
-      <label for="activeStaffSelect">Вы:</label>
-      <select id="activeStaffSelect" onchange="onStaffChange()"></select>
+      <label>Вы вошли как:</label>
+      <div id="activeStaffDisplay" class="staff-name-display">—</div>
+      <span id="activeStaffRole" class="role-chip"></span>
     </div>
 
     <section id="tab-stock">
@@ -210,7 +214,7 @@
       <div id="ordersList"></div>
     </section>
 
-    <!-- НОВАЯ ВКЛАДКА: АНАЛИТИКА -->
+    <!-- АНАЛИТИКА -->
     <section id="tab-analytics" class="hidden">
       <div class="filter-panel">
         <h3 style="margin-top:0;">Аналитика продаж</h3>
@@ -249,6 +253,11 @@
         <h3 style="margin-top:0; font-size:16px;">Выручка по менеджерам (оплаченные)</h3>
         <div id="anaManagersList"></div>
       </div>
+
+      <div class="card" style="margin-top:12px;">
+        <h3 style="margin-top:0; font-size:16px;">Оборот по менеджерам (оплаченные + неоплаченные)</h3>
+        <div id="anaManagersTotalList"></div>
+      </div>
     </section>
 
     <section id="tab-logs" class="hidden">
@@ -261,6 +270,7 @@
         <div class="row-2" style="margin-bottom: 12px;">
           <input type="text" id="newStaffName" placeholder="Имя" />
           <select id="newStaffRole">
+            <option value="Админ">Админ</option>
             <option value="Руководство">Руководство</option>
             <option value="Менеджер по продажам">Менеджер</option>
             <option value="Производство">Производство</option>
@@ -354,7 +364,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'print_warehouse_team_v18';
+    const STORAGE_KEY = 'print_warehouse_team_v19';
     let state = loadState();
     let nextOrderNum = 2200;
     let isSaving = false;
@@ -381,7 +391,21 @@
 
     function saveLocalState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); renderAll(); }
 
-    // Проверка при загрузке страницы
+    // --- РОЛИ ---
+    function currentRole() {
+      const emp = state.staffList.find(s => s.name === state.activeStaff);
+      return emp ? emp.role : '';
+    }
+    function canCreateOrders() {
+      const r = currentRole();
+      return r === 'Админ' || r === 'Руководство' || r === 'Менеджер по продажам';
+    }
+    function canDeleteOrders() {
+      const r = currentRole();
+      return r === 'Админ' || r === 'Руководство' || r === 'Менеджер по продажам';
+    }
+    function isAdmin() { return currentRole() === 'Админ'; }
+
     document.addEventListener('DOMContentLoaded', () => {
       const scriptUrlInput = document.getElementById('scriptUrlInput');
       if (scriptUrlInput) scriptUrlInput.value = state.scriptUrl;
@@ -396,22 +420,17 @@
 
     function showLoginScreen() {
       document.getElementById('loginScreen').style.display = 'flex';
-
       const urlInput = document.getElementById('loginScriptUrl');
       const userSelect = document.getElementById('loginUserSelect');
-
-      // всегда подставляем сохранённый URL, если есть
       urlInput.value = state.scriptUrl || '';
 
       if (!state.scriptUrl) {
         userSelect.innerHTML = '<option value="">-- Сначала укажите URL скрипта --</option>';
         return;
       }
-
       if (state.staffList.length > 0) {
         fillLoginUsers(state.staffList);
       } else {
-        // URL есть, сотрудников нет — тянем с сервера
         loadStaffForLogin();
       }
     }
@@ -464,7 +483,6 @@
       state.scriptUrl = url;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       errEl.style.display = 'none';
-
       await loadStaffForLogin();
     }
 
@@ -506,7 +524,6 @@
           state.isLoggedIn = true;
           state.activeStaff = name;
           saveLocalState();
-
           document.getElementById('loginScreen').style.display = 'none';
           syncFromSheet();
         } else {
@@ -552,19 +569,14 @@
     }
 
     function renderStaffUI() {
-      const roles = ['Руководство', 'Менеджер по продажам', 'Производство'];
-      let selectHtml = '';
-      roles.forEach(role => {
-        const emps = state.staffList.filter(s => s.role === role);
-        if (emps.length) {
-          selectHtml += `<optgroup label="${role}">`;
-          emps.forEach(e => { selectHtml += `<option value="${escapeAttr(e.name)}" ${e.name === state.activeStaff ? 'selected' : ''}>${escapeHtml(e.name)}</option>`; });
-          selectHtml += `</optgroup>`;
-        }
-      });
-      const staffSelect = document.getElementById('activeStaffSelect');
-      if (staffSelect) staffSelect.innerHTML = selectHtml;
+      // Отображение текущего пользователя — только текст, без выбора
+      const displayEl = document.getElementById('activeStaffDisplay');
+      const roleEl = document.getElementById('activeStaffRole');
+      const emp = state.staffList.find(s => s.name === state.activeStaff);
+      if (displayEl) displayEl.textContent = emp ? emp.name : (state.activeStaff || '—');
+      if (roleEl) roleEl.textContent = emp ? emp.role : '';
 
+      // Список сотрудников в настройках
       const staffListEl = document.getElementById('staffSettingsList');
       if (staffListEl) {
         staffListEl.innerHTML = state.staffList.map((s, i) => `
@@ -575,15 +587,8 @@
     }
 
     function updatePermissions() {
-      const currentEmp = state.staffList.find(s => s.name === state.activeStaff);
-      const isProduction = currentEmp && currentEmp.role === 'Производство';
       const btnAddOrder = document.getElementById('btnAddOrder');
-      if (btnAddOrder) btnAddOrder.style.display = isProduction ? 'none' : 'block';
-    }
-
-    function onStaffChange() {
-      state.activeStaff = document.getElementById('activeStaffSelect').value;
-      saveLocalState();
+      if (btnAddOrder) btnAddOrder.style.display = canCreateOrders() ? 'block' : 'none';
     }
 
     async function addStaff() {
@@ -593,6 +598,8 @@
       const password = document.getElementById('newStaffPassword').value.trim() || '1234';
 
       if (!name) return alert('Введите имя');
+      if (state.staffList.find(s => s.name === name)) return alert('Такое имя уже есть.');
+
       state.staffList.push({ name, role, password });
       document.getElementById('newStaffName').value = '';
       document.getElementById('newStaffPassword').value = '';
@@ -641,6 +648,14 @@
       }).join('');
     }
 
+    function formatDateTime(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return '';
+      const pad = n => String(n).padStart(2, '0');
+      return `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
     function renderOrders() {
       const listEl = document.getElementById('ordersList');
       if (!listEl) return;
@@ -667,6 +682,8 @@
 
       if (!filtered.length) return listEl.innerHTML = `<div class="empty">Ничего не найдено.</div>`;
 
+      const allowDelete = canDeleteOrders();
+
       listEl.innerHTML = filtered.map(order => {
         let statusClass = 'st-new', statusText = 'Согласование';
         if (order.status === 'in_queue') { statusClass = 'st-queue'; statusText = 'В работу'; }
@@ -685,6 +702,11 @@
           dueDateHtml = `<div class="due-date" style="${isOverdue ? '' : 'color: var(--muted); font-weight: normal;'}">Сдать: ${due.toLocaleDateString('ru-RU')}</div>`;
         }
 
+        // Дата/время заведения
+        const createdHtml = order.date
+          ? `<div class="created-at">Заведён: ${formatDateTime(order.date)}</div>`
+          : '';
+
         let actionBtn = '';
         if (order.status === 'new') actionBtn = `<button class="btn btn-primary" onclick="changeOrderStatus('${order.id}', 'in_queue')">В работу</button>`;
         if (order.status === 'in_queue') actionBtn = `<button class="btn btn-primary" onclick="changeOrderStatus('${order.id}', 'in_work')">В печать</button>`;
@@ -694,6 +716,11 @@
         if (order.status === 'issued') actionBtn = `<button class="btn btn-outline" onclick="changeOrderStatus('${order.id}', 'ready')">Вернуть</button>`;
 
         const paperHtml = (order.spentSheets > 0) ? `<div class="paper-usage">Расход бумаги: ${order.spentSheets} лист.</div>` : '';
+
+        // Кнопка удаления (только для админа / руководства / менеджера)
+        const deleteBtn = allowDelete
+          ? `<button class="btn btn-outline" style="color:var(--danger); border-color:#fca5a5;" onclick="deleteOrder('${order.id}')">Удалить</button>`
+          : '';
 
         return `<div class="card ${order.isPaid ? 'paid' : ''} ${order.status === 'stop' ? 'stopped' : ''}">
           <div class="item-top">
@@ -706,6 +733,7 @@
               </div>
               ${paperHtml}
               ${dueDateHtml}
+              ${createdHtml}
               <div class="manager-name">Менеджер: ${escapeHtml(order.staff || 'Не указан')}</div>
             </div>
             <span class="status-badge ${statusClass}">${statusText}</span>
@@ -715,10 +743,11 @@
             <button class="btn btn-sm ${order.isPaid ? 'btn-success' : 'btn-outline'}" onclick="togglePaid('${order.id}')">${order.isPaid ? '✓ Оплачен' : 'Не оплачен'}</button>
           </div>
           ${order.comment ? `<div style="font-size:12px; color:var(--danger); margin-top:8px;">${escapeHtml(order.comment)}</div>` : ''}
-          <div class="card-actions" style="grid-template-columns: 1fr 1fr 1fr;">
+          <div class="card-actions" style="grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));">
             ${actionBtn}
             ${order.status !== 'stop' && order.status !== 'issued' ? `<button class="btn btn-danger" onclick="changeOrderStatus('${order.id}', 'stop')">Стоп</button>` : ''}
             ${order.status === 'stop' ? `<button class="btn btn-warning" onclick="changeOrderStatus('${order.id}', 'new')">Возобновить</button>` : ''}
+            ${deleteBtn}
           </div>
         </div>`;
       }).join('');
@@ -752,19 +781,21 @@
       let totalSum = 0;
       let totalPaid = 0;
       let totalUnpaid = 0;
-      const managers = {};
+      const managersPaid = {};
+      const managersTotal = {};
 
       filtered.forEach(o => {
-        totalSum += Number(o.sum) || 0;
+        const s = Number(o.sum) || 0;
+        totalSum += s;
         if (o.isPaid) {
-          totalPaid += Number(o.sum) || 0;
+          totalPaid += s;
         } else {
-          totalUnpaid += Number(o.sum) || 0;
+          totalUnpaid += s;
         }
-
+        const m = o.staff || 'Не указан';
+        managersTotal[m] = (managersTotal[m] || 0) + s;
         if (o.isPaid) {
-          const m = o.staff || 'Не указан';
-          managers[m] = (managers[m] || 0) + (Number(o.sum) || 0);
+          managersPaid[m] = (managersPaid[m] || 0) + s;
         }
       });
 
@@ -773,13 +804,27 @@
       document.getElementById('anaTotalPaid').textContent = totalPaid.toLocaleString('ru-RU') + ' ₽';
       document.getElementById('anaTotalUnpaid').textContent = totalUnpaid.toLocaleString('ru-RU') + ' ₽';
 
+      // Оплаченные
       const manList = document.getElementById('anaManagersList');
-      const sortedManagers = Object.entries(managers).sort((a, b) => b[1] - a[1]);
-
-      if (sortedManagers.length === 0) {
+      const sortedPaid = Object.entries(managersPaid).sort((a, b) => b[1] - a[1]);
+      if (sortedPaid.length === 0) {
         manList.innerHTML = '<div class="empty">Нет оплаченных заказов за этот период.</div>';
       } else {
-        manList.innerHTML = sortedManagers.map(([name, sum]) => `
+        manList.innerHTML = sortedPaid.map(([name, sum]) => `
+          <div class="manager-stat-row">
+            <span>${escapeHtml(name)}</span>
+            <strong>${sum.toLocaleString('ru-RU')} ₽</strong>
+          </div>
+        `).join('');
+      }
+
+      // Оплаченные + неоплаченные
+      const manTotalList = document.getElementById('anaManagersTotalList');
+      const sortedTotal = Object.entries(managersTotal).sort((a, b) => b[1] - a[1]);
+      if (sortedTotal.length === 0) {
+        manTotalList.innerHTML = '<div class="empty">Нет заказов за этот период.</div>';
+      } else {
+        manTotalList.innerHTML = sortedTotal.map(([name, sum]) => `
           <div class="manager-stat-row">
             <span>${escapeHtml(name)}</span>
             <strong>${sum.toLocaleString('ru-RU')} ₽</strong>
@@ -800,8 +845,7 @@
     }
 
     function openOrderModal() {
-      const currentEmp = state.staffList.find(s => s.name === state.activeStaff);
-      if (currentEmp && currentEmp.role === 'Производство') return alert('Сотрудники производства не могут создавать новые заказы.');
+      if (!canCreateOrders()) return alert('У вас нет прав на создание заказов.');
 
       document.getElementById('ordNumber').value = ++nextOrderNum;
       document.getElementById('ordClient').value = '';
@@ -839,6 +883,16 @@
       state.orders.unshift(order); closeModal('orderModal'); saveLocalState();
 
       await postToSheet({ type: 'saveOrder', order });
+    }
+
+    async function deleteOrder(id) {
+      if (!canDeleteOrders()) return alert('У вас нет прав на удаление заказов.');
+      const order = state.orders.find(o => o.id === id);
+      if (!order) return;
+      if (!confirm(`Удалить заказ №${order.number} (${order.client})?\nЭто действие необратимо.`)) return;
+      state.orders = state.orders.filter(o => o.id !== id);
+      saveLocalState();
+      await postToSheet({ type: 'deleteOrder', orderId: id });
     }
 
     async function togglePaid(id) {
