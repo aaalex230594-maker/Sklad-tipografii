@@ -209,10 +209,11 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'print_warehouse_team_v12';
+    const STORAGE_KEY = 'print_warehouse_team_v13';
     const DEFAULT_STAFF = [{ name: 'Директор', role: 'Руководство' }];
     let state = loadState();
     let nextOrderNum = 2200; 
+    let isSaving = false; // ЗАЩИТА ОТ ГОНКИ ДАННЫХ
 
     function loadState() {
       try {
@@ -268,7 +269,6 @@
       document.getElementById('newStaffName').value = ''; 
       saveLocalState();
       await postToSheet({ type: 'syncStaff', staffList: state.staffList });
-      setTimeout(syncFromSheet, 1500); 
     }
     
     async function removeStaff(index) { 
@@ -276,7 +276,6 @@
         state.staffList.splice(index, 1); 
         saveLocalState(); 
         await postToSheet({ type: 'syncStaff', staffList: state.staffList });
-        setTimeout(syncFromSheet, 1500);
       } 
     }
 
@@ -424,7 +423,6 @@
       state.orders.unshift(order); closeModal('orderModal'); saveLocalState();
       
       await postToSheet({ type: 'saveOrder', order });
-      setTimeout(syncFromSheet, 1500);
     }
 
     async function togglePaid(id) {
@@ -433,7 +431,6 @@
         order.isPaid = !order.isPaid; 
         saveLocalState(); 
         await postToSheet({ type: 'updateOrderStatus', orderId: order.id, status: order.status, isPaid: order.isPaid }); 
-        setTimeout(syncFromSheet, 1500);
       }
     }
 
@@ -456,7 +453,6 @@
       order.status = newStatus; 
       saveLocalState();
       await postToSheet({ type: 'updateOrderStatus', orderId: order.id, status: order.status, isPaid: order.isPaid });
-      setTimeout(syncFromSheet, 1500);
     }
 
     function openItemModal(id) {
@@ -481,22 +477,31 @@
       saveLocalState(); 
       
       await postToSheet({ type: 'saveItem', item: itemObj, isNew });
-      setTimeout(syncFromSheet, 1500);
     }
 
     function saveSettings() { state.scriptUrl = document.getElementById('scriptUrlInput').value.trim(); saveLocalState(); alert('Сохранено. Нажмите "Обновить".'); }
 
+    // ЗАЩИТА ОТ ГОНКИ ДАННЫХ
     async function postToSheet(payload) {
       if (!state.scriptUrl) return alert('ОШИБКА: Не указан URL в настройках!');
+      isSaving = true;
       try { 
         await fetch(state.scriptUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) }); 
       } catch (err) { 
         alert('ОШИБКА СЕТИ: ' + err.message); 
+      } finally {
+        // Ждем 2.5 секунды, чтобы Google успел записать данные в таблицу
+        setTimeout(() => { isSaving = false; }, 2500);
       }
     }
 
     async function syncFromSheet() {
       if (!state.scriptUrl) return alert('Укажите URL скрипта.');
+      
+      if (isSaving) {
+        return alert('Подождите пару секунд. Данные еще сохраняются в Google Таблицу.');
+      }
+
       const btn = document.getElementById('syncBtn'); btn.disabled = true; btn.textContent = 'Загрузка...';
       try {
         const res = await fetch(`${state.scriptUrl}?action=sync`); const data = await res.json();
