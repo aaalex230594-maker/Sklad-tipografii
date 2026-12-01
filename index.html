@@ -14,7 +14,6 @@
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 84px; }
 
-    /* ЭКРАН ЛОГИНА */
     #loginScreen { position: fixed; inset: 0; background: linear-gradient(135deg, var(--primary-dark), var(--primary)); z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; overflow-y: auto; }
     .login-box { background: #fff; padding: 30px 20px; border-radius: 16px; width: 100%; max-width: 360px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
     .login-box h2 { margin-top: 0; color: var(--primary-dark); font-size: 22px; }
@@ -26,7 +25,6 @@
     .url-section .url-btn { width: 100%; padding: 10px; font-size: 13px; font-weight: 700; background: #0f766e; color: #fff; border: none; border-radius: 8px; cursor: pointer; }
     .url-section .url-hint { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
 
-    /* АНИМАЦИЯ ЗАГРУЗКИ */
     #preloader { position: fixed; inset: 0; background: #ffffff; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.6s ease-out, visibility 0.6s ease-out; }
     #preloader.hidden { opacity: 0; visibility: hidden; }
     .cmyk-loader { display: flex; gap: 12px; margin-bottom: 24px; }
@@ -83,7 +81,6 @@
     .log-item { padding: 12px; border-bottom: 1px solid var(--border); } .log-item:last-child { border-bottom: none; }
     .log-plus { color: var(--success); font-weight: 700; } .log-minus { color: var(--danger); font-weight: 700; }
 
-    /* 5 вкладок */
     .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); z-index: 20; }
     .nav-btn { background: none; border: none; padding: 10px 2px; font-size: 10px; font-weight: 600; color: var(--muted); cursor: pointer; min-height: 58px; }
     .nav-btn.active { color: var(--primary); background: #eff6ff; }
@@ -104,8 +101,10 @@
     .manager-name { font-size: 13px; color: var(--primary-dark); font-weight: 600; margin-top: 6px; display: inline-block; background: #e0e7ff; padding: 4px 8px; border-radius: 6px;}
     .paper-usage { font-size: 12px; color: #b91c1c; font-weight: 600; margin-top: 4px; }
     .created-at { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .paid-readonly { font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 8px; }
+    .paid-readonly.yes { background: #dcfce7; color: #166534; }
+    .paid-readonly.no { background: #f3f4f6; color: #6b7280; }
 
-    /* Стили для Аналитики */
     .analytics-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
     .analytics-card { background: #fff; padding: 15px; border-radius: 10px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.05); text-align: center; }
     .analytics-card h4 { margin: 0 0 5px; font-size: 12px; color: var(--muted); text-transform: uppercase; }
@@ -115,6 +114,9 @@
 
     .manager-stat-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 14px; }
     .manager-stat-row:last-child { border-bottom: none; }
+
+    .export-block { border-top: 1px solid var(--border); padding-top: 8px; margin-top: 4px; }
+    .export-block .label { font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
   </style>
 </head>
 <body>
@@ -172,7 +174,6 @@
   </header>
 
   <div class="container">
-    <!-- Кто вошёл -->
     <div class="staff-bar">
       <label>Вы вошли как:</label>
       <div id="activeStaffDisplay" class="staff-name-display">—</div>
@@ -183,6 +184,7 @@
       <div class="toolbar">
         <input type="search" id="searchInput" class="search-box" placeholder="Поиск по складу..." oninput="renderStock()" />
         <button class="btn btn-primary" onclick="openItemModal()">+ Материал</button>
+        <button class="btn btn-success" onclick="exportStockToExcel()">⬇ Excel</button>
       </div>
       <div id="stockList"></div>
     </section>
@@ -209,11 +211,27 @@
           </select>
         </div>
         <button class="btn btn-primary" id="btnAddOrder" style="width:100%" onclick="openOrderModal()">+ Новый заказ</button>
+
+        <!-- Выгрузка заказов в Excel -->
+        <div class="export-block">
+          <div class="label">Выгрузка заказов в Excel (по дате создания)</div>
+          <div class="filter-row">
+            <div style="flex:1;">
+              <label style="font-size:11px; color:var(--muted);">С:</label>
+              <input type="date" id="expOrdStart" />
+            </div>
+            <div style="flex:1;">
+              <label style="font-size:11px; color:var(--muted);">По:</label>
+              <input type="date" id="expOrdEnd" />
+            </div>
+          </div>
+          <button class="btn btn-success btn-sm" style="width:100%; margin-top:8px;" onclick="exportOrdersToExcel()">⬇ Выгрузить в Excel</button>
+          <div style="font-size:11px; color:var(--muted); margin-top:6px;">Оставьте поля пустыми, чтобы выгрузить все заказы.</div>
+        </div>
       </div>
       <div id="ordersList"></div>
     </section>
 
-    <!-- АНАЛИТИКА -->
     <section id="tab-analytics" class="hidden">
       <div class="filter-panel">
         <h3 style="margin-top:0;">Аналитика продаж</h3>
@@ -301,7 +319,6 @@
     <button class="nav-btn" id="nav-backup" onclick="switchTab('backup')">Настройки</button>
   </nav>
 
-  <!-- МОДАЛКА МАТЕРИАЛА -->
   <div class="modal-backdrop" id="itemModal">
     <div class="modal">
       <h3 id="itemModalTitle" style="margin-top:0">Материал</h3>
@@ -318,7 +335,6 @@
     </div>
   </div>
 
-  <!-- МОДАЛКА ЗАКАЗА (создание/редактирование) -->
   <div class="modal-backdrop" id="orderModal">
     <div class="modal">
       <h3 id="orderModalTitle" style="margin-top:0">Новый заказ</h3>
@@ -369,9 +385,6 @@
     let nextOrderNum = 2200;
     let isSaving = false;
 
-    // ==========================================
-    // ЛОГИКА АВТОРИЗАЦИИ
-    // ==========================================
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -400,11 +413,9 @@
       const r = currentRole();
       return r === 'Админ' || r === 'Руководство' || r === 'Менеджер по продажам';
     }
-    function canEditOrders() {
-      const r = currentRole();
-      return r === 'Админ' || r === 'Руководство' || r === 'Менеджер по продажам';
-    }
-    function canDeleteOrders() {
+    function canEditOrders() { return canCreateOrders(); }
+    function canDeleteOrders() { return canCreateOrders(); }
+    function canMarkPaid() {
       const r = currentRole();
       return r === 'Админ' || r === 'Руководство' || r === 'Менеджер по продажам';
     }
@@ -551,10 +562,6 @@
       }
     }
 
-    // ==========================================
-    // ОСТАЛЬНАЯ ЛОГИКА CRM
-    // ==========================================
-
     window.addEventListener('load', () => {
       setTimeout(() => {
         const preloader = document.getElementById('preloader');
@@ -686,6 +693,7 @@
 
       const allowDelete = canDeleteOrders();
       const allowEdit = canEditOrders();
+      const allowPaid = canMarkPaid();
 
       listEl.innerHTML = filtered.map(order => {
         let statusClass = 'st-new', statusText = 'Согласование';
@@ -722,10 +730,14 @@
         const editBtn = allowEdit
           ? `<button class="btn btn-outline" onclick="openOrderModal('${order.id}')">Изменить</button>`
           : '';
-
         const deleteBtn = allowDelete
           ? `<button class="btn btn-outline" style="color:var(--danger); border-color:#fca5a5;" onclick="deleteOrder('${order.id}')">Удалить</button>`
           : '';
+
+        // Кнопка оплаты / read-only статус
+        const paidControl = allowPaid
+          ? `<button class="btn btn-sm ${order.isPaid ? 'btn-success' : 'btn-outline'}" onclick="togglePaid('${order.id}')">${order.isPaid ? '✓ Оплачен' : 'Не оплачен'}</button>`
+          : `<span class="paid-readonly ${order.isPaid ? 'yes' : 'no'}">${order.isPaid ? '✓ Оплачен' : 'Не оплачен'}</span>`;
 
         return `<div class="card ${order.isPaid ? 'paid' : ''} ${order.status === 'stop' ? 'stopped' : ''}">
           <div class="item-top">
@@ -745,7 +757,7 @@
           </div>
           <div class="stock-box" style="margin-top:10px;">
             <div class="stock-main">${order.sum} ₽</div>
-            <button class="btn btn-sm ${order.isPaid ? 'btn-success' : 'btn-outline'}" onclick="togglePaid('${order.id}')">${order.isPaid ? '✓ Оплачен' : 'Не оплачен'}</button>
+            ${paidControl}
           </div>
           ${order.comment ? `<div style="font-size:12px; color:var(--danger); margin-top:8px;">${escapeHtml(order.comment)}</div>` : ''}
           <div class="card-actions" style="grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));">
@@ -759,9 +771,6 @@
       }).join('');
     }
 
-    // ==========================================
-    // АНАЛИТИКА
-    // ==========================================
     function renderAnalytics() {
       const startEl = document.getElementById('anaStartDate');
       const endEl = document.getElementById('anaEndDate');
@@ -946,6 +955,7 @@
     }
 
     async function togglePaid(id) {
+      if (!canMarkPaid()) return alert('У вас нет прав изменять статус оплаты.');
       const order = state.orders.find(o => o.id === id);
       if (order) {
         order.isPaid = !order.isPaid;
@@ -1040,6 +1050,113 @@
           saveLocalState();
         }
       } catch (err) { console.error(err); } finally { btn.disabled = false; btn.textContent = 'Обновить'; }
+    }
+
+    // ==========================================
+    // ЭКСПОРТ В EXCEL
+    // ==========================================
+    function exportOrdersToExcel() {
+      const startVal = document.getElementById('expOrdStart').value;
+      const endVal = document.getElementById('expOrdEnd').value;
+
+      let filtered = state.orders.slice();
+
+      if (startVal) {
+        const start = new Date(startVal); start.setHours(0,0,0,0);
+        filtered = filtered.filter(o => new Date(o.date) >= start);
+      }
+      if (endVal) {
+        const end = new Date(endVal); end.setHours(23,59,59,999);
+        filtered = filtered.filter(o => new Date(o.date) <= end);
+      }
+
+      if (!filtered.length) return alert('Нет заказов за выбранный период.');
+
+      const statusMap = {
+        'new': 'Согласование',
+        'in_queue': 'В работу',
+        'in_work': 'В печати',
+        'post': 'Постобработка',
+        'ready': 'Готов',
+        'issued': 'Отдан',
+        'stop': 'СТОП'
+      };
+
+      const headers = ['№', 'Дата создания', 'Дата сдачи', 'Заказчик', 'Изделие', 'Формат', 'Цветность', 'Материал', 'Тираж', 'Цена, ₽', 'Сумма, ₽', 'Статус', 'Оплачен', 'Менеджер', 'Расход бумаги, лист.', 'Комментарий'];
+
+      const rows = filtered.map(o => {
+        const mat = state.items.find(i => i.id === o.materialId);
+        return [
+          o.number,
+          formatDateTime(o.date),
+          o.dueDate ? new Date(o.dueDate).toLocaleDateString('ru-RU') : '',
+          o.client,
+          o.item,
+          o.format || '',
+          o.color || '',
+          mat ? mat.name : '',
+          o.qty,
+          o.price,
+          o.sum,
+          statusMap[o.status] || o.status,
+          o.isPaid ? 'Да' : 'Нет',
+          o.staff || '',
+          o.spentSheets || 0,
+          o.comment || ''
+        ];
+      });
+
+      // Итоговая строка
+      const totalSum = filtered.reduce((acc, o) => acc + (Number(o.sum) || 0), 0);
+      const totalPaid = filtered.filter(o => o.isPaid).reduce((acc, o) => acc + (Number(o.sum) || 0), 0);
+      rows.push([]);
+      rows.push(['ИТОГО', '', '', '', '', '', '', '', '', '', totalSum, '', 'Оплачено: ' + totalPaid, '', '', '']);
+
+      downloadExcel('Заказы', headers, rows);
+    }
+
+    function exportStockToExcel() {
+      if (!state.items.length) return alert('Склад пуст.');
+
+      const headers = ['Название', 'Остаток, лист.', 'Мин. остаток, лист.', 'Статус'];
+      const rows = state.items.map(i => {
+        const isLow = Number(i.qty) <= Number(i.minQty);
+        return [i.name, i.qty, i.minQty, isLow ? 'МАЛО' : 'ОК'];
+      });
+
+      downloadExcel('Склад', headers, rows);
+    }
+
+    function downloadExcel(filename, headers, rows) {
+      const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+      let html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">';
+      html += '<head><meta charset="UTF-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>' + esc(filename) + '</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head>';
+      html += '<body><table border="1" style="border-collapse:collapse;">';
+      html += '<thead><tr>';
+      headers.forEach(h => {
+        html += '<th style="background:#e0e7ff;font-weight:bold;padding:6px;border:1px solid #999;text-align:left;">' + esc(h) + '</th>';
+      });
+      html += '</tr></thead><tbody>';
+      rows.forEach(r => {
+        html += '<tr>';
+        r.forEach(cell => {
+          html += '<td style="padding:4px 6px;border:1px solid #ccc;">' + esc(cell) + '</td>';
+        });
+        html += '</tr>';
+      });
+      html += '</tbody></table></body></html>';
+
+      const blob = new Blob(['\ufeff' + html], { type: 'application/vnd.ms-excel;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateStr = new Date().toISOString().split('T')[0];
+      a.href = url;
+      a.download = filename + '_' + dateStr + '.xls';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
